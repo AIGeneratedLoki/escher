@@ -1,0 +1,9 @@
+.venv/
+venv/
+__pycache__/
+BACKUP/
+*.pyc
+*.pyo
+.vs/
+data/token.json
+data/credentials.json
