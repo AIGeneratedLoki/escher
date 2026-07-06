@@ -1,0 +1,27 @@
+{
+    "date": "2026-07-06",
+    "completed": {
+        "Take meds.": false,
+        "Brush teeth.": false,
+        "Take Pills": false,
+        "Get dressed.": false,
+        "Eat breakfast": false,
+        "Grab keys, phone, wallet.": false,
+        "Set alarms or reminders.": false,
+        "Clear out inbox": false,
+        "Eat lunch.": false,
+        "Drink water.": false,
+        "Take breaks instead of forgetting to pause.": false,
+        "Keep track of time so you do not run late.": false,
+        "Eat a snack if you skipped food earlier.": false,
+        "Feed Loki": false,
+        "Walk Loki #1": false,
+        "Walk Loki #2": false,
+        "Take meds if you have nighttime doses.": false,
+        "Shower.": false,
+        "Don\u2019t Eat a ton before bed": false,
+        "Set out meds, keys, wallet, and phone.": false,
+        "Charge devices.": false,
+        "Go to bed on time. 12am": false
+    }
+}

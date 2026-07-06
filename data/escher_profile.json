@@ -1,0 +1,18 @@
+{
+    "player": {
+        "level": 4,
+        "total_xp": 999,
+        "daily_xp": 0,
+        "momentum_level": 1,
+        "last_sync_date": "2026-07-06"
+    },
+    "stats": {
+        "tasks_terminated": 0,
+        "focus_minutes_total": 0,
+        "journal_entries": 0
+    },
+    "inventory": {
+        "badges": [],
+        "active_theme": "neon_blue_default"
+    }
+}
