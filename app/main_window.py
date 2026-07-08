@@ -45,6 +45,25 @@ class EscherHUD(QMainWindow):
         main_canvas.setFixedSize(self.panel_width, self.panel_height)
         main_canvas.move(self.tab_width, 0)
         
+        # --- Applied Main Background Image with Absolute Path Fix ---
+        # Get the absolute directory where this main_window.py file is located
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        
+        # Assuming main_bg.png is in the same directory as main_window.py.
+        # If your images are in a folder like "assets", change the line below to:
+        # bg_path = os.path.join(base_dir, "assets", "main_bg.png")
+        bg_path = os.path.join(base_dir, "main_bg.png")
+        
+        # PyQt stylesheets require forward slashes, even on Windows
+        bg_path = bg_path.replace("\\", "/")
+        
+        # Inject the absolute path into the stylesheet using an f-string
+        main_canvas.setStyleSheet(f"""
+            #MainCanvas {{
+                border-image: url("{bg_path}") 0 0 0 0 stretch stretch;
+            }}
+        """)
+        
         self.quick_capture = QuickCapturePanel(parent=main_canvas)
         self.habits = HabitsPanel(parent=main_canvas)
         self.today = TodayPanel(parent=main_canvas)
@@ -53,6 +72,7 @@ class EscherHUD(QMainWindow):
         self.memory_catch = MemoryCatchPanel(parent=main_canvas)
         self.stats_board = StatsPanel(parent=main_canvas)
         
+        # Panel Positioning
         self.quick_capture.resize(370, 370);   self.quick_capture.move(0, 40)
         self.habits.resize(370, 434);          self.habits.move(0, 436)
         self.today.resize(370, 476);           self.today.move(396, 40)          
@@ -68,7 +88,7 @@ class EscherHUD(QMainWindow):
         self.stats_board.reset_triggered.connect(self.reward_engine.hard_reset)
         self.habits.action_triggered.connect(self.reward_engine.handle_action)
         
-        # FIX: Explicitly show all panels
+        # Explicitly show all panels
         panels = [self.quick_capture, self.habits, self.today, self.chat, 
                   self.focus, self.memory_catch, self.stats_board]
         for panel in panels:

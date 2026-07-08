@@ -20,8 +20,8 @@ class BrainDumpExpanded(QDialog):
         
         self.setStyleSheet(f"""
             BrainDumpExpanded {{
-                border-image: url({assets_dir}/braindump_big_bg.png) 0 0 0 0 stretch stretch;
                 background-color: transparent;
+                border-image: url({assets_dir}/braindump_big_bg.png) 0 0 0 0 stretch stretch;
             }}
         """)
         
@@ -111,8 +111,10 @@ class QuickCapturePanel(QWidget):
         BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         self.assets_dir = os.path.join(BASE_DIR, "assets").replace("\\", "/")
         
+        # FORCING TRANSPARENT BACKGROUND BEHIND THE BORDER IMAGE
         self.setStyleSheet(f"""
             QuickCapturePanel {{
+                background-color: transparent;
                 border-image: url({self.assets_dir}/quick_capture_bg.png) 0 0 0 0 stretch stretch;
             }}
         """)
@@ -159,11 +161,11 @@ class QuickCapturePanel(QWidget):
         self.editor.setGeometry(20, 40, 330, 260)
         self.editor.textChanged.connect(self.trigger_save_timer)
         
+        # STRIPPED SOLID BACKGROUND AND BORDER - Let the graphic do the work
         self.editor.setStyleSheet(f"""
             QTextEdit {{
-                background-color: rgba(10, 14, 20, 255); 
-                border: 1px solid rgba(0, 255, 204, 0.2); 
-                border-radius: 4px;
+                background-color: transparent; 
+                border: none; 
                 color: #ffffff; 
                 font-family: {self.custom_font_family}; 
                 font-size: 13px; 
