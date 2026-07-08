@@ -1,10 +1,9 @@
 import os
 from PyQt6.QtWidgets import (QWidget, QLabel, QPushButton, QGraphicsColorizeEffect, QApplication)
 from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QPixmap, QColor, QImage
+from PyQt6.QtGui import QPixmap, QColor, QImage, QPainter
 
 class FocusNotification(QWidget):
-    """The pop-up notification bubble requiring 3 clicks to dismiss."""
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool | Qt.WindowType.WindowStaysOnTopHint)
@@ -16,35 +15,31 @@ class FocusNotification(QWidget):
         
         self.on_dismiss_callback = None
         
-        # Background
         self.bg_label = QLabel(self)
         self.bg_label.setFixedSize(self.width(), self.height())
-        self.bg_label.setStyleSheet(f"border-image: url({self.assets_dir}/Notification_bubble.png) 0 0 0 0 stretch stretch;")
+        self.bg_label.setStyleSheet(f"border-image: url({self.assets_dir}/Notification_bubble.png) 0 0 0 0 stretch stretch; background: transparent;")
         
-        # === NOTIFICATION DIGITS ===
         self.digit_m = self.create_digit_label(30, 30, 60, 90)
         
         self.colon = QLabel(self)
         self.colon.setFixedSize(20, 90)
         self.colon.move(100, 30)
         self.colon.setScaledContents(True)
+        self.colon.setStyleSheet("background: transparent;")
         
         self.digit_s_tens = self.create_digit_label(130, 30, 60, 90)
         self.digit_s_ones = self.create_digit_label(200, 30, 60, 90)
         
-        # Tracking Dots (3 clicks to dismiss)
         self.clicks_required = 3
         self.dots = []
         
-        # --- ADJUST DOT POSITION HERE ---
         start_x = self.width() - 88  
         start_y = self.height() - 22 
         spacing = 18 
-        # --------------------------------
         
         for i in range(3):
             dot = QLabel(self)
-            dot.setStyleSheet(f"border-image: url({self.assets_dir}/notification_dismiss.png) 0 0 0 0 stretch stretch;")
+            dot.setStyleSheet(f"border-image: url({self.assets_dir}/notification_dismiss.png) 0 0 0 0 stretch stretch; background: transparent;")
             dot.setFixedSize(15, 15)
             dot.move(start_x + (i * spacing), start_y)
             self.dots.append(dot)
@@ -69,12 +64,10 @@ class FocusNotification(QWidget):
                     self.on_dismiss_callback()
                 
     def trigger_notification(self):
-        """Resets the clicks and moves the widget to the bottom right of the screen."""
         self.clicks_required = 3
         for dot in self.dots:
             dot.show()
             
-        # Move to Bottom Right (with 20px padding from the edge)
         screen_geo = QApplication.primaryScreen().availableGeometry()
         x = screen_geo.width() - self.width() - 20
         y = screen_geo.height() - self.height() - 20
@@ -84,7 +77,6 @@ class FocusNotification(QWidget):
         self.raise_()
 
     def update_time(self, total_seconds):
-        """Updates the internal clock of the notification bubble safely applying colors."""
         if not self.isVisible():
             return
             
@@ -94,12 +86,11 @@ class FocusNotification(QWidget):
         
         s_str = f"{secs:02d}"
         
-        # Determine Color
-        color = QColor(255, 255, 255) # Default White (2:00)
+        color = QColor(255, 255, 255)
         if total_seconds <= 30:
-            color = QColor(255, 0, 0) # Red (0:30)
+            color = QColor(255, 0, 0)
         elif total_seconds <= 60:
-            color = QColor(255, 255, 0) # Yellow (1:00)
+            color = QColor(255, 255, 0)
             
         self.set_colored_asset(self.digit_m, f"Digital_{mins}.png", color)
         self.set_colored_asset(self.digit_s_tens, f"Digital_{s_str[0]}.png", color)
@@ -107,7 +98,6 @@ class FocusNotification(QWidget):
         self.set_colored_asset(self.colon, "Time_tik_on.png", color)
 
     def update_overtime(self, overtime_seconds, is_visible):
-        """Handles the red flashing count-up when the timer hits zero."""
         if not self.isVisible():
             self.show()
             
@@ -116,24 +106,21 @@ class FocusNotification(QWidget):
         mins = min(mins, 9) 
         
         s_str = f"{secs:02d}"
-        color = QColor(255, 0, 0) # Overtime is always Red
+        color = QColor(255, 0, 0) 
         
         self.set_colored_asset(self.digit_m, f"Digital_{mins}.png", color)
         self.set_colored_asset(self.digit_s_tens, f"Digital_{s_str[0]}.png", color)
         self.set_colored_asset(self.digit_s_ones, f"Digital_{s_str[1]}.png", color)
         self.set_colored_asset(self.colon, "Time_tik_on.png", color)
         
-        # Toggle visibility to create the flash effect
         for w in [self.digit_m, self.digit_s_tens, self.digit_s_ones, self.colon]:
             w.setVisible(is_visible)
 
     def restore_visibility(self):
-        """Ensures all digits are visible if reset mid-flash."""
         for w in [self.digit_m, self.digit_s_tens, self.digit_s_ones, self.colon]:
             w.setVisible(True)
 
     def set_colored_asset(self, label, asset_name, color):
-        """Replaces only the bright white pixels with the target color."""
         path = os.path.join(self.base_dir, "assets", asset_name)
         
         if color == QColor(255, 255, 255):
@@ -154,39 +141,26 @@ class FocusNotification(QWidget):
 class FocusPanel(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent=parent)
+        self.setObjectName("FocusPanel")
         self.setFixedSize(370, 168)
         
         self.base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         self.assets_dir = os.path.join(self.base_dir, "assets").replace("\\", "/")
         
-        # === BACKGROUND SETUP ===
-        self.bg_label = QLabel(self)
-        self.bg_label.setFixedSize(370, 168)
-        self.bg_label.move(0, 0)
-        self.bg_label.setScaledContents(True)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setStyleSheet("background-color: transparent;")
         
-        path1 = os.path.join(self.base_dir, "assets", "focus_panel_bg.png")
-        path2 = os.path.join(self.base_dir, "assets", "focus_timer_bg.png")
+        self.bg_image_path = os.path.join(self.assets_dir, "focus_timer_bg.png")
         
-        if os.path.exists(path1):
-            self.bg_label.setPixmap(QPixmap(path1))
-        elif os.path.exists(path2):
-            self.bg_label.setPixmap(QPixmap(path2))
-            
-        self.bg_label.lower()
-        
-        # Timer States
         self.total_seconds = 0
         self.preselected_minutes = 0  
         self.is_running = False
         self.colon_state = True
         
-        # Overtime States
         self.is_overtime = False
         self.overtime_seconds = 0
         self.flash_state = True
         
-        # Core Timer logic
         self.timer = QTimer(self)
         self.timer.setInterval(1000) 
         self.timer.timeout.connect(self.tick)
@@ -197,14 +171,16 @@ class FocusPanel(QWidget):
         self.init_ui()
         self.update_display()
         self.update_preselected_display()
+
+    def paintEvent(self, event):
+        if os.path.exists(self.bg_image_path):
+            painter = QPainter(self)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+            pixmap = QPixmap(self.bg_image_path)
+            painter.drawPixmap(self.rect(), pixmap.scaled(self.size(), Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation))
         
     def init_ui(self):
-        # === DIGIT BACKGROUND BOX ===
-        self.digit_bg = QLabel(self)
-        self.digit_bg.setGeometry(12, 15, 235, 130)
-        self.digit_bg.setStyleSheet("background-color: rgba(0, 0, 0, 230); border-radius: 8px;")
-        
-        # === MAIN DIGIT LABELS ===
         self.digit_min_tens = self.create_digit_label(25, 25, 45, 80)
         self.digit_min_ones = self.create_digit_label(75, 25, 45, 80)
         
@@ -212,11 +188,11 @@ class FocusPanel(QWidget):
         self.colon.setFixedSize(20, 80)
         self.colon.move(125, 25)
         self.colon.setScaledContents(True)
+        self.colon.setStyleSheet("background: transparent;")
         
         self.digit_sec_tens = self.create_digit_label(150, 25, 45, 80)
         self.digit_sec_ones = self.create_digit_label(200, 25, 45, 80)
 
-        # === PRESELECTED TIME LABELS ===
         self.preselect_tens = self.create_digit_label(30, 110, 15, 25)
         self.preselect_ones = self.create_digit_label(48, 110, 15, 25)
         
@@ -224,7 +200,6 @@ class FocusPanel(QWidget):
         self.preselect_m.setStyleSheet("color: white; font-family: 'Segoe UI', Arial, sans-serif; font-size: 14px; font-weight: bold; background: transparent;")
         self.preselect_m.move(66, 115)
 
-        # === CONTROLS ===
         self.btn_play_pause = self.create_button("bt_play.png", "bt_play.png", 260, 20)
         self.btn_play_pause.clicked.connect(self.toggle_play)
         
@@ -268,7 +243,6 @@ class FocusPanel(QWidget):
         return btn
 
     def add_time(self, minutes):
-        # If clicked during overtime, reset back to normal counting
         if self.is_overtime:
             self.is_overtime = False
             self.overtime_seconds = 0
@@ -315,7 +289,6 @@ class FocusPanel(QWidget):
         """)
 
     def handle_notification_dismissed(self):
-        """If dismissed while in overtime mode, reset the whole timer."""
         if self.is_overtime:
             self.reset_timer()
 
@@ -353,7 +326,6 @@ class FocusPanel(QWidget):
                 self.update_display()
                 
             if self.total_seconds == 0:
-                # Timer just hit 0, trigger overtime transition
                 self.is_overtime = True
                 self.overtime_seconds = 0
                 self.flash_state = True
@@ -362,7 +334,6 @@ class FocusPanel(QWidget):
                 self.update_overtime_display(self.flash_state)
                 self.notification.update_overtime(self.overtime_seconds, self.flash_state)
         else:
-            # Actively ticking up in overtime mode
             self.overtime_seconds += 1
             self.flash_state = not self.flash_state 
             
@@ -407,7 +378,6 @@ class FocusPanel(QWidget):
         colon_asset = "Time_tik_on.png" if self.colon_state else "time_tik_off.png"
         self.colon.setPixmap(QPixmap(os.path.join(self.base_dir, "assets", colon_asset)))
         
-        # Clear out any red tint if recovering from overtime
         color = QColor(255, 255, 255) 
         self.apply_color(self.digit_min_tens, color)
         self.apply_color(self.digit_min_ones, color)
@@ -416,7 +386,6 @@ class FocusPanel(QWidget):
         self.apply_color(self.colon, color)
 
     def update_overtime_display(self, is_visible):
-        """Displays the counting up time during overtime, formatted in Red."""
         mins = self.overtime_seconds // 60
         secs = self.overtime_seconds % 60
         mins = min(mins, 99)
@@ -431,14 +400,13 @@ class FocusPanel(QWidget):
         
         self.colon.setPixmap(QPixmap(os.path.join(self.base_dir, "assets", "Time_tik_on.png")))
         
-        color = QColor(255, 0, 0) # Red
+        color = QColor(255, 0, 0) 
         self.apply_color(self.digit_min_tens, color)
         self.apply_color(self.digit_min_ones, color)
         self.apply_color(self.digit_sec_tens, color)
         self.apply_color(self.digit_sec_ones, color)
         self.apply_color(self.colon, color)
         
-        # Toggle visibility
         for w in [self.digit_min_tens, self.digit_min_ones, self.digit_sec_tens, self.digit_sec_ones, self.colon]:
             w.setVisible(is_visible)
 

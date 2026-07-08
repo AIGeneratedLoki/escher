@@ -1,6 +1,6 @@
 from PyQt6.QtWidgets import QMainWindow, QWidget, QPushButton, QApplication
 from PyQt6.QtCore import Qt, QPropertyAnimation, QEasingCurve, QPoint, QSize
-from PyQt6.QtGui import QIcon
+from PyQt6.QtGui import QIcon, QPainter, QPixmap, QColor
 import os
 
 from app.widgets.quick_capture import QuickCapturePanel
@@ -13,6 +13,42 @@ from app.widgets.stats_panel import StatsPanel
 
 from app.rewards.engine import RewardEngine
 from app.rewards import config
+
+class MainCanvasWidget(QWidget):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setStyleSheet("background-color: transparent;")
+        
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        
+        paths_to_check = [
+            os.path.join(base_dir, "assets", "main_bg.png"),
+            os.path.join(base_dir, "main_bg.png"),
+            os.path.join(os.path.dirname(base_dir), "assets", "main_bg.png")
+        ]
+        
+        self.bg_path = None
+        for p in paths_to_check:
+            if os.path.exists(p):
+                self.bg_path = p
+                break
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        
+        x_offset = -30
+        y_offset = 9
+        
+        if self.bg_path:
+            pixmap = QPixmap(self.bg_path)
+            target_width = self.width() + abs(x_offset)
+            target_height = self.height() + abs(y_offset)
+            painter.drawPixmap(x_offset, y_offset, target_width, target_height, pixmap)
+        else:
+            painter.fillRect(self.rect(), QColor(35, 38, 43, 255)) 
 
 class EscherHUD(QMainWindow):
     def __init__(self):
@@ -38,31 +74,19 @@ class EscherHUD(QMainWindow):
         self.trigger_tab = QPushButton(self.container)
         self.trigger_tab.setFixedSize(self.tab_width, self.tab_height)
         self.trigger_tab.move(0, 40)
+        
+        # Icon loading logic
+        icon_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "escher_icon.png")
+        if os.path.exists(icon_path):
+            self.trigger_tab.setIcon(QIcon(icon_path))
+            self.trigger_tab.setIconSize(QSize(64, 64))
+            
         self.trigger_tab.clicked.connect(self.toggle_panel)
         
-        main_canvas = QWidget(self.container)
+        main_canvas = MainCanvasWidget(self.container)
         main_canvas.setObjectName("MainCanvas")
         main_canvas.setFixedSize(self.panel_width, self.panel_height)
         main_canvas.move(self.tab_width, 0)
-        
-        # --- Applied Main Background Image with Absolute Path Fix ---
-        # Get the absolute directory where this main_window.py file is located
-        base_dir = os.path.dirname(os.path.abspath(__file__))
-        
-        # Assuming main_bg.png is in the same directory as main_window.py.
-        # If your images are in a folder like "assets", change the line below to:
-        # bg_path = os.path.join(base_dir, "assets", "main_bg.png")
-        bg_path = os.path.join(base_dir, "main_bg.png")
-        
-        # PyQt stylesheets require forward slashes, even on Windows
-        bg_path = bg_path.replace("\\", "/")
-        
-        # Inject the absolute path into the stylesheet using an f-string
-        main_canvas.setStyleSheet(f"""
-            #MainCanvas {{
-                border-image: url("{bg_path}") 0 0 0 0 stretch stretch;
-            }}
-        """)
         
         self.quick_capture = QuickCapturePanel(parent=main_canvas)
         self.habits = HabitsPanel(parent=main_canvas)
@@ -72,7 +96,6 @@ class EscherHUD(QMainWindow):
         self.memory_catch = MemoryCatchPanel(parent=main_canvas)
         self.stats_board = StatsPanel(parent=main_canvas)
         
-        # Panel Positioning
         self.quick_capture.resize(370, 370);   self.quick_capture.move(0, 40)
         self.habits.resize(370, 434);          self.habits.move(0, 436)
         self.today.resize(370, 476);           self.today.move(396, 40)          
@@ -81,14 +104,12 @@ class EscherHUD(QMainWindow):
         self.memory_catch.resize(370, 168);    self.memory_catch.move(792, 234)    
         self.stats_board.resize(370, 442);     self.stats_board.move(792, 428)
 
-        # Wire rewards
         self.reward_engine.xp_added.connect(self.stats_board.update_xp)
         self.reward_engine.stats_updated.connect(self.stats_board.update_stats)
         self.reward_engine.message_updated.connect(self.stats_board.update_message) 
         self.stats_board.reset_triggered.connect(self.reward_engine.hard_reset)
         self.habits.action_triggered.connect(self.reward_engine.handle_action)
         
-        # Explicitly show all panels
         panels = [self.quick_capture, self.habits, self.today, self.chat, 
                   self.focus, self.memory_catch, self.stats_board]
         for panel in panels:

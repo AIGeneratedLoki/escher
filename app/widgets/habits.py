@@ -195,7 +195,7 @@ class HabitsPanel(BasePanel):
         header_layout.setContentsMargins(0, 0, 0, 0)
         
         self.progress_label = QLabel()
-        self.progress_label.setStyleSheet("color: #00ffcc; font-size: 16px; font-weight: bold; padding-bottom: 5px;")
+        self.progress_label.setStyleSheet("color: #00ffcc; font-size: 16px; font-weight: bold; padding-bottom: 5px; background: transparent;")
         header_layout.addWidget(self.progress_label)
         
         header_layout.addSpacerItem(QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum))
@@ -242,11 +242,12 @@ class HabitsPanel(BasePanel):
         for category, habits in self.habit_definitions.items():
             category_frame = QFrame()
             category_frame.setObjectName("CategoryBox")
+            
+            # --- STRIPPED SOLID BACKGROUND HERE ---
             category_frame.setStyleSheet("""
                 QFrame#CategoryBox {
-                    background-color: rgba(10, 14, 20, 230);
-                    border: 1px solid rgba(0, 255, 204, 0.2);
-                    border-radius: 6px;
+                    background-color: transparent;
+                    border: none;
                 }
             """)
             

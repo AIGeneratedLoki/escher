@@ -4,17 +4,15 @@ from datetime import datetime
 from PyQt6.QtWidgets import (QWidget, QLineEdit, QPushButton, QLabel, 
                              QDialog, QVBoxLayout, QGridLayout, QTextEdit)
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QIcon, QFontDatabase, QPixmap
+from PyQt6.QtGui import QIcon, QFontDatabase, QPixmap, QPainter
 
 class MemoryVaultExpanded(QDialog):
-    """The large view-all window for reading the saved memory vault."""
     def __init__(self, vault_file, assets_dir, font_family, current_category, parent=None):
         super().__init__(parent)
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Dialog)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setFixedSize(400, 600) 
         
-        # Background: Using a QLabel to force-render the background
         self.bg_label = QLabel(self)
         self.bg_label.setPixmap(QPixmap(f"{assets_dir}/bt_mem_all_bg.png"))
         self.bg_label.setScaledContents(True)
@@ -68,7 +66,6 @@ class MemoryVaultExpanded(QDialog):
         except Exception:
             vault = []
         
-        # Filter logic
         display_items = vault if category == "general" else [v for v in vault if v.get("category") == category]
         
         if not display_items:
@@ -84,33 +81,9 @@ class MemoryVaultExpanded(QDialog):
                 text += f"NOTE:\n  {item.get('note')}\n"
             text += "-" * 35 + "\n\n"
         self.display.setPlainText(text)
-        
-    def load_vault(self, vault_file, category):
-        if not os.path.exists(vault_file):
-            self.display.setPlainText("SYSTEM VAULT IS EMPTY.")
-            return
-        try:
-            with open(vault_file, 'r') as f:
-                vault = json.load(f)
-        except Exception:
-            vault = []
-        display_items = vault if category == "general" else [v for v in vault if v.get("category") == category]
-        if not display_items:
-            self.display.setPlainText(f"NO DATA FOUND.")
-            return
-        text = ""
-        for item in display_items:
-            text += f"CATEGORY: {item.get('category', '').upper()}\n"
-            text += f"SUBJECT:  {item.get('subject')}\n"
-            text += f"PRIORITY: {item.get('priority', 'low').upper()}\n"
-            if item.get('note'):
-                text += f"NOTE:\n  {item.get('note')}\n"
-            text += "-" * 35 + "\n\n"
-        self.display.setPlainText(text)
 
 
 class MemoryNoteDialog(QDialog):
-    """The pop-up dialog for adding extended notes."""
     def __init__(self, assets_dir, font_family, category, subject, parent=None):
         super().__init__(parent)
         self.assets_dir = assets_dir
@@ -121,14 +94,12 @@ class MemoryNoteDialog(QDialog):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setFixedSize(350, 250) 
         
-        # Background
         self.bg_label = QLabel(self)
         self.bg_label.setPixmap(QPixmap(f"{self.assets_dir}/bt_memnote_bg.png"))
         self.bg_label.setScaledContents(True)
         self.bg_label.setGeometry(0, 0, 350, 250)
         self.bg_label.lower()
 
-        # DONE Button - Positioned exactly in the top tab
         self.done_btn = QPushButton("", self) 
         self.done_btn.setGeometry(25, 5, 80, 30)
         self.done_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -143,7 +114,6 @@ class MemoryNoteDialog(QDialog):
         """)
         self.done_btn.clicked.connect(self.accept)
 
-        # Context Header - Shifted down to clear the top tab area
         self.header_lbl = QLabel(self)
         self.header_lbl.setGeometry(35, 50, 240, 60)
         self.header_lbl.setStyleSheet(f"color: #ffffff; font-family: {font_family}; font-size: 11px; background: transparent;")
@@ -151,7 +121,6 @@ class MemoryNoteDialog(QDialog):
         sub_text = subject.upper() if subject else "..."
         self.header_lbl.setText(f"CATEGORY: {cat_text}\nSUBJECT:  {sub_text}\nNOTE:")
 
-        # Priority Button - Positioned to the right of the header
         self.priority_btn = QPushButton(self)
         self.priority_btn.setGeometry(280, 60, 40, 25)
         self.priority_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -159,7 +128,6 @@ class MemoryNoteDialog(QDialog):
         self.update_priority_icon()
         self.priority_btn.setStyleSheet("QPushButton { border: none; background: transparent; }")
         
-        # Editor - Placed cleanly below the header text
         self.editor = QTextEdit(self)
         self.editor.setGeometry(35, 115, 280, 100)
         self.editor.setStyleSheet(f"background: transparent; border: none; color: #ffffff; font-family: {font_family}; font-size: 13px;")
@@ -178,6 +146,8 @@ class MemoryNoteDialog(QDialog):
 
     def get_note_data(self):
         return {"note": self.editor.toPlainText().strip(), "priority": self.current_priority}
+
+
 class MemoryCatchPanel(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -189,12 +159,22 @@ class MemoryCatchPanel(QWidget):
         self.assets_dir = os.path.join(BASE_DIR, "assets").replace("\\", "/")
         self.vault_file = os.path.join(BASE_DIR, "data", "memory_catch.json")
         
-        self.setStyleSheet(f"QWidget#MemoryCatchPanel {{ border-image: url('{self.assets_dir}/memory_catch_bg.png') 0 0 0 0 stretch stretch; }}")
+        self.setStyleSheet("background-color: transparent;")
+        
+        self.bg_image_path = os.path.join(self.assets_dir, "memory_catch_bg.png")
         
         self.selected_category = "general"
         self.extended_note = ""
         self.current_priority = "low"
         self.init_ui()
+
+    def paintEvent(self, event):
+        if os.path.exists(self.bg_image_path):
+            painter = QPainter(self)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+            pixmap = QPixmap(self.bg_image_path)
+            painter.drawPixmap(self.rect(), pixmap.scaled(self.size(), Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation))
 
     def init_ui(self):
         font_path = os.path.join(self.assets_dir, "Cothrax-Semibold.otf")
@@ -207,6 +187,7 @@ class MemoryCatchPanel(QWidget):
         self.input_bg = QLabel(self)
         self.input_bg.setGeometry(12, 16, 260, 32)
         self.input_bg.setPixmap(QPixmap(f"{self.assets_dir}/mem_text_input_box.png"))
+        self.input_bg.setStyleSheet("background: transparent;")
         
         self.subject_input = QLineEdit(self)
         self.subject_input.setGeometry(20, 17, 180, 30)
@@ -220,16 +201,17 @@ class MemoryCatchPanel(QWidget):
 
         self.send_btn = QPushButton(self)
         self.send_btn.setGeometry(240, 18, 28, 28)
-        self.send_btn.setStyleSheet(f"border-image: url('{self.assets_dir}/bt_mem_send_norm.png');")
+        self.send_btn.setStyleSheet(f"border-image: url('{self.assets_dir}/bt_mem_send_norm.png'); background: transparent; border: none;")
         self.send_btn.clicked.connect(self.save_memory)
         
         self.view_all_btn = QPushButton("", self)
         self.view_all_btn.setGeometry(282, 16, 75, 32)
-        self.view_all_btn.setStyleSheet(f"border-image: url('{self.assets_dir}/bt_mem_all_norm.png');")
+        self.view_all_btn.setStyleSheet(f"border-image: url('{self.assets_dir}/bt_mem_all_norm.png'); background: transparent; border: none;")
         self.view_all_btn.clicked.connect(self.open_view_all)
 
         self.grid_container = QWidget(self)
         self.grid_container.setGeometry(14, 60, 342, 90)
+        self.grid_container.setStyleSheet("background: transparent;")
         grid_layout = QGridLayout(self.grid_container)
         grid_layout.setSpacing(4)
         
@@ -244,7 +226,7 @@ class MemoryCatchPanel(QWidget):
             btn.setCheckable(True)
             norm = f"{self.assets_dir}/{base_name}_norm.png"
             press = f"{self.assets_dir}/bt_mem_holidays_press.png" if cat_id == "hoidays" else f"{self.assets_dir}/{base_name}_press.png"
-            btn.setStyleSheet(f"QPushButton {{ border-image: url('{norm}'); }} QPushButton:pressed, QPushButton:checked {{ border-image: url('{press}'); }}")
+            btn.setStyleSheet(f"QPushButton {{ border-image: url('{norm}'); background: transparent; border: none; }} QPushButton:pressed, QPushButton:checked {{ border-image: url('{press}'); }}")
             btn.clicked.connect(lambda checked, c=cat_id: self.select_category(c))
             self.category_btns[cat_id] = btn
             grid_layout.addWidget(btn, *divmod(i, 5))

@@ -2,35 +2,30 @@ import os
 from datetime import datetime
 from PyQt6.QtWidgets import QWidget, QTextEdit, QPushButton, QLabel, QDialog, QVBoxLayout
 from PyQt6.QtCore import Qt, QSize, QTimer
-from PyQt6.QtGui import QIcon, QFontDatabase, QFont
+from PyQt6.QtGui import QIcon, QFontDatabase, QFont, QPainter, QPixmap
 import random
 
 class BrainDumpExpanded(QDialog):
-    """A large, frameless pop-up window for organizing the entire Braindump file."""
     def __init__(self, file_path, assets_dir, font_family, parent=None):
         super().__init__(parent)
         self.file_path = file_path
         
-        # Make it a frameless pop-up that sits on top
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Dialog)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         
-        # TALL AND SKINNY: Adjust these two numbers to perfectly match your background image size!
         self.setFixedSize(400, 800)
         
         self.setStyleSheet(f"""
             BrainDumpExpanded {{
-                background-color: transparent;
                 border-image: url({assets_dir}/braindump_big_bg.png) 0 0 0 0 stretch stretch;
+                background-color: transparent;
             }}
         """)
         
-        # Internal layout with margins to keep the text off the edges of your background graphic
         layout = QVBoxLayout(self)
         layout.setContentsMargins(40, 40, 40, 30) 
         layout.setSpacing(15)
 
-        # 1. The Large Editor (Transparent to show your custom background)
         self.editor = QTextEdit(self)
         self.editor.setStyleSheet(f"""
             QTextEdit {{
@@ -41,21 +36,13 @@ class BrainDumpExpanded(QDialog):
                 font-size: 15px;
                 padding: 0px;
             }}
-            /* A subtle matching scrollbar for when the notes get long */
-            QScrollBar:vertical {{ 
-                background: transparent; 
-                width: 8px; 
-            }}
-            QScrollBar::handle:vertical {{ 
-                background: rgba(0, 255, 204, 0.3); 
-                border-radius: 4px; 
-            }}
+            QScrollBar:vertical {{ background: transparent; width: 8px; }}
+            QScrollBar::handle:vertical {{ background: rgba(0, 255, 204, 0.3); border-radius: 4px; }}
         """)
         layout.addWidget(self.editor)
 
-        # 2. Close / Save Graphic Button at the very bottom
         self.close_btn = QPushButton(self)
-        self.close_btn.setFixedSize(180, 45) # Adjust these dimensions to match your graphic's aspect ratio
+        self.close_btn.setFixedSize(180, 45) 
         self.close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         
         norm_close = f"{assets_dir}/bt_braindump_close_norm.png"
@@ -72,24 +59,20 @@ class BrainDumpExpanded(QDialog):
         """)
         self.close_btn.clicked.connect(self.save_and_close)
         
-        # Align center so the image doesn't stretch across the entire layout
         layout.addWidget(self.close_btn, alignment=Qt.AlignmentFlag.AlignCenter)
 
         self.load_file()
 
     def load_file(self):
-        """Pulls the entire document into the big editor."""
         if os.path.exists(self.file_path):
             with open(self.file_path, "r", encoding="utf-8") as f:
                 self.editor.setPlainText(f.read())
                 
-        # Move cursor to the end
         cursor = self.editor.textCursor()
         cursor.movePosition(cursor.MoveOperation.End)
         self.editor.setTextCursor(cursor)
 
     def save_and_close(self):
-        """Writes the reorganized notes back to disk and closes the view."""
         try:
             with open(self.file_path, "w", encoding="utf-8") as f:
                 f.write(self.editor.toPlainText())
@@ -103,6 +86,7 @@ class QuickCapturePanel(QWidget):
         super().__init__(parent)
         
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setStyleSheet("background-color: transparent;")
         
         self.journal_vault_dir = r"C:\Users\rickr\Documents\Obsidian Vault\Journal"
         self.braindump_dir = r"C:\Users\rickr\Desktop\BrainDump notes"
@@ -111,13 +95,7 @@ class QuickCapturePanel(QWidget):
         BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         self.assets_dir = os.path.join(BASE_DIR, "assets").replace("\\", "/")
         
-        # FORCING TRANSPARENT BACKGROUND BEHIND THE BORDER IMAGE
-        self.setStyleSheet(f"""
-            QuickCapturePanel {{
-                background-color: transparent;
-                border-image: url({self.assets_dir}/quick_capture_bg.png) 0 0 0 0 stretch stretch;
-            }}
-        """)
+        self.bg_image_path = os.path.join(self.assets_dir, "quick_capture_bg.png")
         
         os.makedirs(self.journal_vault_dir, exist_ok=True)
         os.makedirs(self.braindump_dir, exist_ok=True)
@@ -144,6 +122,14 @@ class QuickCapturePanel(QWidget):
         self.init_ui()
         self.load_current_state()
 
+    def paintEvent(self, event):
+        if os.path.exists(self.bg_image_path):
+            painter = QPainter(self)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+            pixmap = QPixmap(self.bg_image_path)
+            painter.drawPixmap(self.rect(), pixmap.scaled(self.size(), Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation))
+
     def init_ui(self):
         self.setFixedSize(370, 370)
         
@@ -161,11 +147,10 @@ class QuickCapturePanel(QWidget):
         self.editor.setGeometry(20, 40, 330, 260)
         self.editor.textChanged.connect(self.trigger_save_timer)
         
-        # STRIPPED SOLID BACKGROUND AND BORDER - Let the graphic do the work
         self.editor.setStyleSheet(f"""
             QTextEdit {{
                 background-color: transparent; 
-                border: none; 
+                border: none;
                 color: #ffffff; 
                 font-family: {self.custom_font_family}; 
                 font-size: 13px; 
@@ -190,14 +175,11 @@ class QuickCapturePanel(QWidget):
         self.prompt_btn.clicked.connect(self.inject_writing_seed)
         self.prompt_btn.setStyleSheet("QPushButton { border: none; background: transparent; }")
 
-        # --- Big Braindump Button initialized here ---
         self.expand_btn = QPushButton(self)
         self.expand_btn.setGeometry(310, 312, 40, 32) 
         self.expand_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.expand_btn.clicked.connect(self.open_big_braindump)
-        # Stylesheet is dynamically set in load_current_state()
 
-        # Layer Stack Enforcement
         self.editor.raise_()
         self.mode_watermark.raise_()
         self.toggle_btn.raise_()
@@ -212,7 +194,7 @@ class QuickCapturePanel(QWidget):
         
         norm_expand = f"{self.assets_dir}/bt_braindump_big_norm.png"
         press_expand = f"{self.assets_dir}/bt_braindump_big_press.png"
-        off_expand = f"{self.assets_dir}/bt_braindump_big_off.png" # Make sure this file exists!
+        off_expand = f"{self.assets_dir}/bt_braindump_big_off.png" 
         
         if self.current_mode == "journal":
             self.set_element_icon(self.toggle_btn, "quick_toggle_J.png")
@@ -221,7 +203,6 @@ class QuickCapturePanel(QWidget):
             
             self.prompt_btn.setEnabled(True)
             
-            # Disable and grey out the braindump expand button
             self.expand_btn.setEnabled(False)
             self.expand_btn.setStyleSheet(f"""
                 QPushButton {{
@@ -240,14 +221,13 @@ class QuickCapturePanel(QWidget):
             else: 
                 self.editor.setPlainText(f"{today_display}\n\n")
                 
-        else: # Braindump Mode
+        else: 
             self.set_element_icon(self.toggle_btn, "quick_toggle_BD.png")
             self.set_element_icon(self.prompt_btn, "bt_prompt_off.png")
             self.set_element_icon(self.mode_watermark, "BRAINDUMP_ICON.png")
             
             self.prompt_btn.setEnabled(False)
             
-            # Enable and illuminate the braindump expand button
             self.expand_btn.setEnabled(True)
             self.expand_btn.setStyleSheet(f"""
                 QPushButton {{
@@ -314,7 +294,6 @@ class QuickCapturePanel(QWidget):
         self.editor.setFocus()
 
     def open_big_braindump(self):
-        """Forces a disk save, opens the big editor window, and reloads on close."""
         self.commit_to_disk()
         
         dialog = BrainDumpExpanded(self.braindump_file, self.assets_dir, self.custom_font_family, self)

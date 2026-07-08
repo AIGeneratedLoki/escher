@@ -60,14 +60,14 @@ class TodayPanel(BasePanel):
             self.setLayout(self.main_layout)
 
         self.cal_label = QLabel("UPCOMING DIRECTIVES")
-        self.cal_label.setStyleSheet(f"color: #00ffcc; font-size: 16px; font-family: {self.custom_font_family}; font-weight: bold;")
+        self.cal_label.setStyleSheet(f"color: #00ffcc; font-size: 16px; font-family: {self.custom_font_family}; font-weight: bold; background: transparent;")
         self.main_layout.addWidget(self.cal_label)
         
         self.cal_scroll = self.create_scroll_area()
         self.main_layout.addWidget(self.cal_scroll, stretch=1)
         
         self.task_label = QLabel("ACTIVE TASKS")
-        self.task_label.setStyleSheet(f"color: #00ffcc; font-size: 16px; font-family: {self.custom_font_family}; font-weight: bold; margin-top: 10px;")
+        self.task_label.setStyleSheet(f"color: #00ffcc; font-size: 16px; font-family: {self.custom_font_family}; font-weight: bold; margin-top: 10px; background: transparent;")
         self.main_layout.addWidget(self.task_label)
         
         self.task_scroll = self.create_scroll_area()
@@ -78,9 +78,8 @@ class TodayPanel(BasePanel):
         self.refresh_btn.setStyleSheet(f"""
             QPushButton {{
                 color: #00ffcc; 
-                background-color: rgba(0, 0, 0, 230); 
-                border: 1px solid #00ffcc; 
-                border-radius: 4px;
+                background-color: transparent; 
+                border: none; 
                 font-size: 14px; 
                 font-family: {self.custom_font_family}; 
                 font-weight: bold; 
@@ -88,10 +87,7 @@ class TodayPanel(BasePanel):
                 margin-top: 5px;
             }}
             QPushButton:hover {{
-                background-color: rgba(0, 255, 204, 30);
-            }}
-            QPushButton:pressed {{
-                background-color: rgba(0, 255, 204, 80);
+                color: #ffffff;
             }}
         """)
         self.refresh_btn.clicked.connect(self.refresh_data)
@@ -101,12 +97,11 @@ class TodayPanel(BasePanel):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         
-        # Force the background color on the scroll area and its internal viewport
+        # --- STRIPPED SOLID BACKGROUND HERE ---
         scroll.setStyleSheet("""
             QScrollArea { 
-                background-color: rgba(10, 14, 20, 230); 
-                border: 1px solid #00ffcc; 
-                border-radius: 4px; 
+                background-color: transparent; 
+                border: none; 
             }
             QScrollArea > QWidget > QWidget { 
                 background-color: transparent; 
@@ -154,27 +149,21 @@ class TodayPanel(BasePanel):
             events = service.events().list(calendarId='rickrice2nd@gmail.com', timeMin=now.isoformat(), timeMax=end.isoformat(), singleEvents=True, orderBy='startTime').execute().get('items', [])
             
             for event in events:
-                # Get the date/time (handles both all-day and specific-time events)
                 start = event['start'].get('dateTime', event['start'].get('date'))
-                
-                # Format the date into a readable string
                 try:
                     if 'T' in start:
-                        # Event has a specific time
                         dt = datetime.datetime.fromisoformat(start.replace('Z', '+00:00'))
                         date_str = dt.strftime('%b %d, %I:%M %p')
                     else:
-                        # All-day event
                         dt = datetime.datetime.strptime(start, '%Y-%m-%d')
                         date_str = dt.strftime('%b %d')
                 except Exception:
-                    date_str = start[:10] # Fallback just in case
+                    date_str = start[:10]
 
                 event_title = event.get('summary', 'Event')
                 
-                # Create a checkbox instead of a plain label
                 chk = QCheckBox(f"{date_str} - {event_title}")
-                chk.setStyleSheet("color: #ffffff; padding: 2px;")
+                chk.setStyleSheet("color: #ffffff; padding: 2px; background: transparent;")
                 self.cal_scroll.widget().layout().addWidget(chk)
                 
         except HttpError as e:
@@ -182,14 +171,13 @@ class TodayPanel(BasePanel):
 
     def fetch_tasks(self):
         try:
-            # Google Tasks API is v1
             service = build('tasks', 'v1', credentials=self.creds)
             tasks = service.tasks().list(tasklist='@default').execute().get('items', [])
             
             for task in tasks:
                 if task['status'] == 'completed': continue
                 chk = QCheckBox(task.get('title', 'Task'))
-                chk.setStyleSheet("color: #ffffff; padding: 2px;")
+                chk.setStyleSheet("color: #ffffff; padding: 2px; background: transparent;")
                 chk.stateChanged.connect(lambda state, t=task: self.complete_task(t['id'], state))
                 self.task_scroll.widget().layout().addWidget(chk)
         except HttpError as e:
@@ -197,7 +185,6 @@ class TodayPanel(BasePanel):
 
     def complete_task(self, task_id, state):
         if state == Qt.CheckState.Checked.value:
-            # Google Tasks API is v1
             service = build('tasks', 'v1', credentials=self.creds)
             service.tasks().patch(tasklist='@default', task=task_id, body={'status': 'completed'}).execute()
             self.refresh_data()
