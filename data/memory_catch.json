@@ -15,5 +15,19 @@
         "subject": "GTA 6",
         "note": "release dqte is sept... maybe.",
         "priority": "low"
+    },
+    {
+        "id": "20260708194017",
+        "category": "tv",
+        "subject": "ride or die",
+        "note": "octavia spencer",
+        "priority": "low"
+    },
+    {
+        "id": "20260708194119",
+        "category": "movies",
+        "subject": "ride or die",
+        "note": "octavia spencer, on prime",
+        "priority": "low"
     }
 ]

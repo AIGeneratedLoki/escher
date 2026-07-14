@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import (QWidget, QLineEdit, QPushButton, QLabel,
                              QDialog, QVBoxLayout, QGridLayout, QTextEdit)
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon, QFontDatabase, QPixmap, QPainter
+from app.widgets.recipes_panel import RecipeWindow
 
 class MemoryVaultExpanded(QDialog):
     def __init__(self, vault_file, assets_dir, font_family, current_category, parent=None):
@@ -216,8 +217,8 @@ class MemoryCatchPanel(QWidget):
         grid_layout.setSpacing(4)
         
         cats = [("general", "bt_mem_general"), ("events", "bt_mem_events"), ("movies", "bt_mem_movies"), 
-                ("tv", "bt_mem_tv"), ("games", "bt_mem_games"), ("hoidays", "bt_mem_hoidays"), 
-                ("books", "bt_mem_books"), ("podcasts", "bt_mem_podcasts"), ("misc", "bt_mem_misc"), ("music", "bt_mem_music")]
+        ("tv", "bt_mem_tv"), ("games", "bt_mem_games"), ("hoidays", "bt_mem_hoidays"), 
+        ("books", "bt_mem_books"), ("podcasts", "bt_mem_podcasts"), ("food", "bt_mem_food"), ("music", "bt_mem_music")]
         
         self.category_btns = {}
         for i, (cat_id, base_name) in enumerate(cats):
@@ -232,9 +233,31 @@ class MemoryCatchPanel(QWidget):
             grid_layout.addWidget(btn, *divmod(i, 5))
             
     def select_category(self, cat_id):
-        self.selected_category = cat_id
-        for cid, btn in self.category_btns.items(): btn.setChecked(cid == cat_id)
+        if cat_id == "food":
+            # 1. Grab the top-level main window
+            main_window = self.window()
+            
+            # 2. Create the dark overlay
+            dimmer = QWidget(main_window)
+            dimmer.setGeometry(main_window.rect())
+            # rgba controls the color and opacity (0,0,0 is black, 180 is the opacity level out of 255)
+            dimmer.setStyleSheet("background-color: rgba(0, 0, 0, 180); border-radius: 8px;") 
+            dimmer.show()
+            
+            # 3. Launch the recipe window
+            data_dir = os.path.join(os.path.dirname(self.assets_dir), "data").replace("\\", "/")
+            recipe_dialog = RecipeWindow(self.assets_dir, data_dir, self.custom_font, self)
+            recipe_dialog.exec() # The code literally pauses here until you close the recipe window
+            
+            # 4. Destroy the dimmer the exact millisecond the dialog closes
+            dimmer.deleteLater()
+            
+            self.category_btns["food"].setChecked(False)
+            return
 
+        self.selected_category = cat_id
+        for cid, btn in self.category_btns.items(): 
+            btn.setChecked(cid == cat_id)
     def open_note_dialog(self):
         dialog = MemoryNoteDialog(self.assets_dir, self.custom_font, self.selected_category, self.subject_input.text(), self)
         dialog.editor.setPlainText(self.extended_note)

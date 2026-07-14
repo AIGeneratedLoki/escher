@@ -1,0 +1,25 @@
+{
+    "level": 1,
+    "xp_day_current": 0,
+    "xp_day_max": 100,
+    "xp_life_current": 0,
+    "xp_life_max": 1000,
+    "tasks_completed": 0,
+    "focus_minutes": 0,
+    "logs_entered": 0,
+    "momentum_index": 50,
+    "equipped_slots": [],
+    "inventory": {
+        "purge_filter": 0,
+        "overclock": 0,
+        "carbon_fiber": 0,
+        "neural": 0,
+        "optics": 0,
+        "frequency": 0,
+        "k9_chasis": 0,
+        "resonance_emitter": 0,
+        "adrenal": 0,
+        "heatsink": 0
+    },
+    "ai_lore": {}
+}

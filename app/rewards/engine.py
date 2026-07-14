@@ -1,127 +1,152 @@
-from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot
-from datetime import date
-from . import config
-from .state_manager import load_profile, save_profile
+import random
+import requests
+from PyQt6.QtCore import QObject, pyqtSignal, QThread
+from data.save_manager import SaveManager
+
+# --- BACKGROUND AI WORKER ---
+class AILoreWorker(QThread):
+    lore_received = pyqtSignal(str, str)
+
+    def __init__(self, chip_id, level, model_name="gemma-4-e4b"):
+        super().__init__()
+        self.chip_id = chip_id
+        self.level = level
+        self.model_name = model_name
+        self.api_url = "http://127.0.0.1:1234/v1/chat/completions"
+
+    def run(self):
+        prompt = (
+            f"System Instruction: You are Escher. Generate a punchy, 2-sentence tactical "
+            f"description for a cybernetic hardware upgrade called '{self.chip_id.upper()}' at Level {self.level}. "
+            f"Tone: Gritty, 90s sci-fi horror. NO space themes. NO blacksmithing references."
+        )
+        payload = {
+            "model": self.model_name,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.7,
+            "max_tokens": 60
+        }
+        try:
+            resp = requests.post(self.api_url, json=payload, timeout=10)
+            if resp.status_code == 200:
+                text = resp.json()["choices"][0]["message"]["content"].strip()
+                self.lore_received.emit(self.chip_id, text)
+            else:
+                self.lore_received.emit(self.chip_id, f"Level {self.level} active. Neural link degraded.")
+        except:
+            self.lore_received.emit(self.chip_id, f"Level {self.level} active. Offline mode.")
+
 
 class RewardEngine(QObject):
-    # Signals
-    xp_added = pyqtSignal(int, int, int) 
-    leveled_up = pyqtSignal(int)         
-    stats_updated = pyqtSignal(dict)     
-    message_updated = pyqtSignal(str)    # New signal for the motivational text
+    xp_added = pyqtSignal(int, int, str)
+    stats_updated = pyqtSignal(dict)
+    message_updated = pyqtSignal(str)
+    loot_conflict_triggered = pyqtSignal(str, int) 
 
     def __init__(self):
         super().__init__()
-        self.state = load_profile()
-        self._check_daily_reset()
+        self.saver = SaveManager()
+        self.state = self.saver.load()
+        self.ai_workers = []
 
-    def _check_daily_reset(self):
-        today = str(date.today())
-        last_sync = self.state["player"]["last_sync_date"]
+    def handle_action(self, action_type, value):
+        points_earned = 0
         
-        if today != last_sync:
-            # Check if yesterday was a zero-XP day to handle Momentum decay gracefully
-            if self.state["player"]["daily_xp"] == 0 and self.state["player"]["momentum_level"] > 1:
-                self.state["player"]["momentum_level"] -= 1
-                missed_yesterday = True
-            else:
-                missed_yesterday = False
+        if action_type == "task_complete":
+            self.state["tasks_completed"] += 1
+            self.add_xp('day', 10)
+            self.add_xp('life', 5)
+            self.message_updated.emit("Task verified. Momentum rising.")
+            points_earned = 1
+            if self.state["tasks_completed"] % 5 == 0: self.roll_loot()
+            
+        elif action_type == "focus_session":
+            old_focus = self.state.get("focus_minutes", 0)
+            self.state["focus_minutes"] += value
+            points_earned = value // 15 # 1 Hex Point per 15 mins of focus
+            if (old_focus // 60) < (self.state["focus_minutes"] // 60): self.roll_loot()
+            
+        elif action_type == "log_entry":
+            self.state["logs_entered"] += 1
+            self.add_xp('day', 15)
+            self.message_updated.emit("Memory cache updated.")
+            points_earned = 2
+
+        # --- DAILY HEX PROGRESSION ---
+        if points_earned > 0:
+            current_hex = self.state.get("daily_hex_points", 0)
+            bonus_claimed = self.state.get("daily_hex_bonus_claimed", False)
+            new_hex = min(10, current_hex + points_earned)
+            self.state["daily_hex_points"] = new_hex
+
+            if new_hex == 10 and not bonus_claimed:
+                self.state["daily_hex_bonus_claimed"] = True
+                self.add_xp('life', 50)
+                self.message_updated.emit("DAILY HEX COMPLETE. +50 XP. BONUS HARDWARE DROP.")
+                self.roll_loot()
                 
-            self.state["player"]["daily_xp"] = 0
-            self.state["player"]["last_sync_date"] = today
-            save_profile(self.state)
-            
-            # Broadcast the morning message based on yesterday's performance
-            self._broadcast_message(missed_yesterday)
-        else:
-            # If opening the app later in the same day
-            self._broadcast_message(False)
+        self._commit_state()
 
-    def _broadcast_message(self, missed_yesterday: bool):
-        """Generates the soft-streak motivational message."""
-        momentum = self.state["player"]["momentum_level"]
-        daily = self.state["player"]["daily_xp"]
+    def add_xp(self, xp_type, amount):
+        if xp_type == 'life':
+            self.state["xp_life_current"] = self.state.get("xp_life_current", 0) + amount
+            if self.state["xp_life_current"] >= self.state.get("xp_life_max", 1000):
+                self.state["level"] = self.state.get("level", 1) + 1
+                self.state["xp_life_current"] -= self.state["xp_life_max"]
+                self.state["xp_life_max"] = int(self.state["xp_life_max"] * 1.2)
+                self.roll_loot()
+            self.xp_added.emit(self.state["xp_life_current"], self.state["xp_life_max"], 'life')
+
+    def roll_loot(self):
+        upgrades = list(self.state["inventory"].keys())
+        drop = random.choice(upgrades)
         
-        if missed_yesterday:
-            msg = "> SYSTEM: Looks like you missed some targets yesterday. No stress—cooldown active. Let's just get back on track today."
-        elif momentum > 1:
-            msg = f"> SYSTEM: Momentum is surging at Level {momentum}. You are on a solid streak right now, keep it up!"
-        elif daily > 0:
-            msg = "> SYSTEM: Good start today. Keep logging actions to build your Momentum multiplier."
+        new_level = self.state["inventory"].get(drop, 0) + 1
+        self.state["inventory"][drop] = new_level
+        self.request_ai_flavor(drop, new_level)
+        
+        equipped = self.state.get("equipped_slots", [])
+        if drop in equipped:
+            self.message_updated.emit(f"UPGRADE PROTOCOL: {drop.upper()} LVL {new_level}")
+            self._commit_state()
         else:
-            msg = "> SYSTEM: Diagnostics clear. Ready to build momentum. Check off a habit to initialize."
-            
-        # We use a slight delay or emit directly depending on UI load order, 
-        # but emitting here ensures the UI can request it or catch it.
-        self.message_updated.emit(msg)
+            if len(equipped) < 5:
+                equipped.append(drop) 
+                self.state["equipped_slots"] = equipped
+                self.message_updated.emit(f"NEW HARDWARE SLOTTED: {drop.upper()}")
+                self._commit_state()
+            else:
+                self.loot_conflict_triggered.emit(drop, new_level)
 
-    @pyqtSlot()
+    def request_ai_flavor(self, chip_id, level):
+        self.state["ai_lore"][chip_id] = f"Authenticating Level {level} neural link..."
+        self._commit_state()
+        
+        worker = AILoreWorker(chip_id, level)
+        worker.lore_received.connect(self._on_lore_ready)
+        self.ai_workers.append(worker)
+        worker.start()
+
+    def _on_lore_ready(self, chip_id, text):
+        self.state["ai_lore"][chip_id] = text
+        self._commit_state()
+        
+        # Clean up dead threads
+        self.ai_workers = [w for w in self.ai_workers if w.isRunning()]
+
+    def swap_equipped_chip(self, new_chip, replaced_chip):
+        equipped = self.state["equipped_slots"]
+        if replaced_chip in equipped:
+            idx = equipped.index(replaced_chip)
+            equipped[idx] = new_chip
+            self.state["equipped_slots"] = equipped
+            self._commit_state()
+
     def hard_reset(self):
-        """Temporary nuke function to clear all stats for testing."""
-        self.state["player"] = {
-            "level": 1, "total_xp": 0, "daily_xp": 0, 
-            "momentum_level": 1, "last_sync_date": str(date.today())
-        }
-        self.state["stats"] = {
-            "tasks_terminated": 0, "focus_minutes_total": 0, "journal_entries": 0
-        }
-        save_profile(self.state)
-        
-        # Broadcast the zeroes back to the UI
-        self.xp_added.emit(0, 0, 0)
-        self.stats_updated.emit(self.state["stats"])
-        self.leveled_up.emit(1)
-        self.message_updated.emit("> SYSTEM: MEMORY WIPE COMPLETE. ALL STATS RESET.")
+        self.state = self.saver.default_data.copy()
+        self._commit_state()
+        self.message_updated.emit("SYSTEM PURGED. STARTING FRESH.")
 
-    @pyqtSlot(str, int)
-    def handle_action(self, action_type: str, custom_xp_modifier: int = 1):
-        self._check_daily_reset() 
-        
-        base_xp = config.XP_VALUES.get(action_type, 10)
-        
-        # Grow momentum if you hit a good action and are at level 1
-        if self.state["player"]["momentum_level"] < 5 and action_type in ["habit_completed", "task_completed_med", "task_completed_high"]:
-            # Simplified growth: hitting major tasks naturally nudges momentum up
-            # (In a full build, you'd trigger this on Daily Goal met)
-            pass 
-            
-        momentum = 1.0 + (0.1 * self.state["player"]["momentum_level"])
-        gained_xp = int((base_xp * custom_xp_modifier) * momentum)
-        
-        self._add_xp(gained_xp)
-        self._update_specific_stat(action_type, custom_xp_modifier)
-        
-        # Give a quick hit of encouragement if they cross the daily goal
-        if self.state["player"]["daily_xp"] >= config.DAILY_XP_GOAL:
-            self.message_updated.emit("> SYSTEM: Daily XP goal achieved! Outstanding work. All systems nominal.")
-
-    def _add_xp(self, amount: int):
-        old_level = self.state["player"]["level"]
-        
-        self.state["player"]["total_xp"] += amount
-        self.state["player"]["daily_xp"] += amount
-        
-        new_total = self.state["player"]["total_xp"]
-        daily_total = self.state["player"]["daily_xp"]
-        
-        new_level = config.calculate_level(new_total)
-        self.state["player"]["level"] = new_level
-        
-        save_profile(self.state)
-        
-        self.xp_added.emit(amount, new_total, daily_total)
-        
-        if new_level > old_level:
-            self.leveled_up.emit(new_level)
-            self.message_updated.emit(f"> SYSTEM: LEVEL UP ACHIEVED. You are now Level {new_level}.")
-
-    def _update_specific_stat(self, action_type: str, amount: int):
-        if "task" in action_type:
-            self.state["stats"]["tasks_terminated"] += 1
-        elif action_type == "focus_minute":
-            self.state["stats"]["focus_minutes_total"] += amount
-        elif action_type == "journal_entry":
-            self.state["stats"]["journal_entries"] += 1
-            
-        save_profile(self.state)
-        self.stats_updated.emit(self.state["stats"])
+    def _commit_state(self):
+        self.saver.save(self.state)
+        self.stats_updated.emit(self.state)

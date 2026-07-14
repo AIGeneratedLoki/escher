@@ -76,10 +76,15 @@ class EscherHUD(QMainWindow):
         self.trigger_tab.move(0, 40)
         
         # Icon loading logic
-        icon_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "escher_icon.png")
+        project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        icon_path = os.path.join(project_root, "assets", "escher_icon.png")
+        
         if os.path.exists(icon_path):
             self.trigger_tab.setIcon(QIcon(icon_path))
-            self.trigger_tab.setIconSize(QSize(64, 64))
+            # Increased icon size to 84x84
+            self.trigger_tab.setIconSize(QSize(84, 84))
+        else:
+            print(f"Debug: Icon not found at {icon_path}")
             
         self.trigger_tab.clicked.connect(self.toggle_panel)
         
@@ -108,7 +113,10 @@ class EscherHUD(QMainWindow):
         self.reward_engine.stats_updated.connect(self.stats_board.update_stats)
         self.reward_engine.message_updated.connect(self.stats_board.update_message) 
         self.stats_board.reset_triggered.connect(self.reward_engine.hard_reset)
+        self.stats_board.test_loot_triggered.connect(self.reward_engine.roll_loot)
         self.habits.action_triggered.connect(self.reward_engine.handle_action)
+        
+        self.stats_board.update_initial_state(self.reward_engine.state)
         
         panels = [self.quick_capture, self.habits, self.today, self.chat, 
                   self.focus, self.memory_catch, self.stats_board]
@@ -150,3 +158,7 @@ class EscherHUD(QMainWindow):
         if not self.is_expanded:
             self.setGeometry(self.hidden_x, self.y_pos, self.panel_width + self.tab_width, self.panel_height)
             self.container.move(0, 0)
+
+    def closeEvent(self, event):
+        import os
+        os._exit(0)

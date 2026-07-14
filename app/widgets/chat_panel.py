@@ -11,14 +11,14 @@ class LLMWorker(QThread):
     response_received = pyqtSignal(str)
     error_occurred = pyqtSignal(str)
 
-    def __init__(self, prompt, model_name="gemma-4-E4B-it-GGUF-Q4_K_M"):
+    def __init__(self, prompt, model_name="gemma-4-e4b"):
         super().__init__()
         self.prompt = prompt
         self.model_name = model_name
-        self.api_url = "http://localhost:13305/v1/chat/completions" 
+        self.api_url = "http://127.0.0.1:1234/v1/chat/completions" 
 
     def run(self):
-        # Merge system rules right into user prompt for GGUF template safety
+        # Merge system rules right into user prompt for template safety
         full_prompt = f"System Instruction: You are Escher, a desktop HUD assistant. Give extremely short, punchy, and direct answers. No fluff.\n\nUser Question: {self.prompt}"
 
         payload = {
@@ -31,7 +31,6 @@ class LLMWorker(QThread):
             "max_tokens": 100 
         }
         try:
-            # Lowered timeout to 15 seconds so you don't have to wait forever to get the punchline
             response = requests.post(self.api_url, json=payload, timeout=15)
             
             if response.status_code == 200:
@@ -45,10 +44,8 @@ class LLMWorker(QThread):
             else:
                 self.response_received.emit("Yeah... I got nothin'. (Server Error)")
         except requests.exceptions.Timeout:
-            # Catching the timeout specifically to deliver the line
             self.response_received.emit("Yeah... I got nothin'. (Request timed out)")
         except Exception:
-            # Catch-all for any other weird network drops
             self.response_received.emit("Yeah... I got nothin'.")
 
 

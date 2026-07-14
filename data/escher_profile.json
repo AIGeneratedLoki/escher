@@ -1,10 +1,10 @@
 {
     "player": {
         "level": 4,
-        "total_xp": 999,
+        "total_xp": 1296,
         "daily_xp": 0,
         "momentum_level": 1,
-        "last_sync_date": "2026-07-08"
+        "last_sync_date": "2026-07-10"
     },
     "stats": {
         "tasks_terminated": 0,

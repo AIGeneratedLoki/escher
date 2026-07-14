@@ -1,30 +1,23 @@
 {
-    "Morning": [
+    "AM": [
         "Take meds.",
-        "Brush teeth.",
-        "Take Pills",
-        "Get dressed.",
         "Eat breakfast",
         "Grab keys, phone, wallet.",
-        "Set alarms or reminders."
+        "Set alarms or reminders.",
+        "Brush Teeth"
     ],
-    "Day": [
+    "DAY": [
         "Clear out inbox",
         "Eat lunch.",
         "Drink water.",
-        "Take breaks instead of forgetting to pause.",
-        "Keep track of time so you do not run late.",
-        "Eat a snack if you skipped food earlier.",
         "Feed Loki",
         "Walk Loki #1",
         "Walk Loki #2"
     ],
-    "Night": [
-        "Take meds if you have nighttime doses.",
+    "PM": [
+        "Take night meds.",
         "Shower.",
-        "Don\u2019t Eat a ton before bed",
         "Set out meds, keys, wallet, and phone.",
-        "Charge devices.",
         "Go to bed on time. 12am"
     ]
 }
