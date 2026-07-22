@@ -1,14 +1,14 @@
 {
-    "date": "2026-07-14",
+    "last_processed_date": "2026-07-22",
     "completed": {
-        "Take meds.": false,
+        "Take meds.": true,
         "Eat breakfast": false,
-        "Grab keys, phone, wallet.": false,
-        "Set alarms or reminders.": false,
-        "Brush Teeth": false,
-        "Clear out inbox": false,
+        "Grab keys, phone, wallet.": true,
+        "Set alarms or reminders.": true,
+        "Brush Teeth": true,
+        "Clear out inbox": true,
         "Eat lunch.": false,
-        "Drink water.": false,
+        "Drink water.": true,
         "Feed Loki": false,
         "Walk Loki #1": false,
         "Walk Loki #2": false,
@@ -18,7 +18,7 @@
         "Go to bed on time. 12am": false
     },
     "streaks": {
-        "Take meds.": 1,
+        "Take meds.": 0,
         "Eat breakfast": 0,
         "Grab keys, phone, wallet.": 0,
         "Set alarms or reminders.": 0,

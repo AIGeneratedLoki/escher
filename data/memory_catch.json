@@ -1,15 +1,5 @@
 [
     {
-        "id": "20260704200931",
-        "date": "2026-07-04",
-        "category": "movies",
-        "sub_category": "",
-        "subject": "last of us",
-        "note": "",
-        "priority": "low",
-        "status": "pending"
-    },
-    {
         "id": "20260704210335",
         "category": "games",
         "subject": "GTA 6",
@@ -28,6 +18,120 @@
         "category": "movies",
         "subject": "ride or die",
         "note": "octavia spencer, on prime",
+        "priority": "low",
+        "struck": true,
+        "strike_date": "Jul 19, 2026 - 11:30 AM"
+    },
+    {
+        "id": "20260717120804",
+        "category": "music",
+        "subject": "Hot Mulligan",
+        "note": "",
+        "priority": "low"
+    },
+    {
+        "id": "20260717123053",
+        "category": "music",
+        "subject": "Durry",
+        "note": "",
+        "priority": "low"
+    },
+    {
+        "id": "20260718214052",
+        "category": "general",
+        "subject": "pdf24",
+        "note": "",
+        "priority": "low"
+    },
+    {
+        "id": "20260718214825",
+        "category": "general",
+        "subject": "godot",
+        "note": "video game engine",
+        "priority": "low"
+    },
+    {
+        "id": "20260718220219",
+        "category": "general",
+        "subject": "keypassXC",
+        "note": "",
+        "priority": "low"
+    },
+    {
+        "id": "20260718221116",
+        "category": "games",
+        "subject": "He-Man and the Masters of the Universe: Dragon Pearl of Destruction",
+        "note": "",
+        "priority": "low"
+    },
+    {
+        "id": "20260718221259",
+        "category": "general",
+        "subject": "protonvpn",
+        "note": "",
+        "priority": "low"
+    },
+    {
+        "id": "20260719105651",
+        "category": "games",
+        "subject": "The Planet Crafter",
+        "note": "",
+        "priority": "low"
+    },
+    {
+        "id": "20260719152943",
+        "category": "tv",
+        "subject": "mr robot",
+        "note": "",
+        "priority": "low"
+    },
+    {
+        "id": "20260719220248",
+        "category": "movies",
+        "subject": "The Backrooms",
+        "note": "",
+        "priority": "low"
+    },
+    {
+        "id": "20260719220321",
+        "category": "movies",
+        "subject": "Evil Dead Burn",
+        "note": "",
+        "priority": "low"
+    },
+    {
+        "id": "20260719220438",
+        "category": "movies",
+        "subject": "Scary Movie",
+        "note": "",
+        "priority": "low"
+    },
+    {
+        "id": "20260719220734",
+        "category": "movies",
+        "subject": "Pinocchio Unstrung (2026)",
+        "note": "",
+        "priority": "low"
+    },
+    {
+        "id": "20260719221115",
+        "category": "games",
+        "subject": "Nightmare Shift",
+        "note": "",
+        "priority": "low"
+    },
+    {
+        "id": "20260719221824",
+        "category": "games",
+        "subject": "Minecraft 2",
+        "note": "",
+        "priority": "low"
+    },
+    {
+        "id": "20260719222038",
+        "category": "games",
+        "subject": "Assassin's Creed Mirage",
+        "note": "",
         "priority": "low"
     }
 ]

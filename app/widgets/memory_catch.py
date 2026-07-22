@@ -19,6 +19,26 @@ class MemoryVaultExpanded(QDialog):
         self.bg_label.setScaledContents(True)
         self.bg_label.setGeometry(0, 0, 400, 600)
         self.bg_label.lower()
+
+        # --- NEW: Action Buttons ---
+        self.strike_btn = QPushButton(self)
+        self.strike_btn.setGeometry(280, 15, 35, 35) 
+        self.strike_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.strike_btn.setStyleSheet(f"""
+            QPushButton {{ border-image: url('{assets_dir}/mem_strike_norm.png'); background: transparent; border: none; }}
+            QPushButton:pressed {{ border-image: url('{assets_dir}/mem_strike_press.png'); }}
+        """)
+        self.strike_btn.clicked.connect(self.strike_item)
+
+        self.delete_btn = QPushButton(self)
+        self.delete_btn.setGeometry(325, 15, 35, 35) 
+        self.delete_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.delete_btn.setStyleSheet(f"""
+            QPushButton {{ border-image: url('{assets_dir}/mem_del_norm.png'); background: transparent; border: none; }}
+            QPushButton:pressed {{ border-image: url('{assets_dir}/mem_del_press.png'); }}
+        """)
+        self.delete_btn.clicked.connect(self.delete_item)
+        # ---------------------------
         
         layout = QVBoxLayout(self)
         layout.setContentsMargins(35, 45, 35, 25) 
@@ -58,30 +78,108 @@ class MemoryVaultExpanded(QDialog):
         self.load_vault(vault_file, current_category)
 
     def load_vault(self, vault_file, category):
+        self.vault_file = vault_file 
+        self.current_category = category 
+        
         if not os.path.exists(vault_file):
-            self.display.setPlainText("SYSTEM VAULT IS EMPTY.")
-            return
-        try:
-            with open(vault_file, 'r') as f:
-                vault = json.load(f)
-        except Exception:
-            vault = []
-        
-        display_items = vault if category == "general" else [v for v in vault if v.get("category") == category]
-        
-        if not display_items:
-            self.display.setPlainText("NO DATA FOUND.")
+            self.display.setHtml("SYSTEM VAULT IS EMPTY.")
+            self.rendered_items = []
             return
             
-        text = ""
-        for item in display_items:
-            text += f"CATEGORY: {item.get('category', '').upper()}\n"
-            text += f"SUBJECT:  {item.get('subject')}\n"
-            text += f"PRIORITY: {item.get('priority', 'low').upper()}\n"
-            if item.get('note'):
-                text += f"NOTE:\n  {item.get('note')}\n"
-            text += "-" * 35 + "\n\n"
-        self.display.setPlainText(text)
+        try:
+            with open(vault_file, 'r') as f:
+                self.full_vault = json.load(f)
+        except Exception:
+            self.full_vault = []
+        
+        display_items = self.full_vault if category == "general" else [v for v in self.full_vault if v.get("category") == category]
+        
+        # --- NEW: Sort items so completed ones drop to the bottom ---
+        active_items = [item for item in display_items if not item.get('struck')]
+        struck_items = [item for item in display_items if item.get('struck')]
+        self.rendered_items = active_items + struck_items
+        
+        if not self.rendered_items:
+            self.display.setHtml("NO DATA FOUND.")
+            return
+            
+        # --- NEW: Render using HTML for strikethrough support ---
+        html = ""
+        for item in self.rendered_items:
+            cat = item.get('category', '').upper()
+            sub = item.get('subject', '')
+            pri = item.get('priority', 'low').upper()
+            note = item.get('note', '')
+            is_struck = item.get('struck', False)
+            strike_date = item.get('strike_date', '')
+            
+            if is_struck:
+                html += f"<div style='color: #777777;'>"
+                html += f"<s>CATEGORY: {cat}<br>SUBJECT:  {sub}<br>PRIORITY: {pri}"
+                if note:
+                    html += f"<br>NOTE:<br>  {note}"
+                html += f"</s><br><br>[COMPLETED: {strike_date}]</div>"
+            else:
+                html += f"<div>CATEGORY: {cat}<br>SUBJECT:  {sub}<br>PRIORITY: {pri}"
+                if note:
+                    html += f"<br>NOTE:<br>  {note}"
+                html += "</div>"
+                
+            html += "<br>-----------------------------------<br><br>"
+            
+        self.display.setHtml(html)
+
+    # --- NEW: Helper method to find which item your cursor is currently on ---
+    def get_selected_item(self):
+        if not hasattr(self, 'rendered_items') or not self.rendered_items:
+            return None
+            
+        cursor = self.display.textCursor()
+        cursor_pos = cursor.position()
+        plain_text = self.display.toPlainText()
+        
+        # Split the text chunks by our exact divider line
+        blocks = plain_text.split("-----------------------------------")
+        
+        current_len = 0
+        for i, block in enumerate(blocks):
+            block_end = current_len + len(block) + 35 # 35 is the length of the dashes
+            if current_len <= cursor_pos <= block_end:
+                if i < len(self.rendered_items):
+                    return self.rendered_items[i]
+            current_len = block_end
+            
+        return None
+
+    # --- NEW: Strikethrough Action ---
+    def strike_item(self):
+        item = self.get_selected_item()
+        if not item or item.get('struck'):
+            return
+            
+        for v in self.full_vault:
+            if v.get('id') == item.get('id'):
+                v['struck'] = True
+                v['strike_date'] = datetime.now().strftime("%b %d, %Y - %I:%M %p")
+                break
+                
+        with open(self.vault_file, 'w') as f:
+            json.dump(self.full_vault, f, indent=4)
+            
+        self.load_vault(self.vault_file, self.current_category)
+
+    # --- NEW: Delete Action ---
+    def delete_item(self):
+        item = self.get_selected_item()
+        if not item:
+            return
+            
+        self.full_vault = [v for v in self.full_vault if v.get('id') != item.get('id')]
+                
+        with open(self.vault_file, 'w') as f:
+            json.dump(self.full_vault, f, indent=4)
+            
+        self.load_vault(self.vault_file, self.current_category)
 
 
 class MemoryNoteDialog(QDialog):
@@ -178,7 +276,7 @@ class MemoryCatchPanel(QWidget):
             painter.drawPixmap(self.rect(), pixmap.scaled(self.size(), Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation))
 
     def init_ui(self):
-        font_path = os.path.join(self.assets_dir, "Cothrax-Semibold.otf")
+        font_path = os.path.join(self.assets_dir, "Conthrax-Semibold.otf")
         if os.path.exists(font_path):
             font_id = QFontDatabase.addApplicationFont(font_path)
             self.custom_font = f"'{QFontDatabase.applicationFontFamilies(font_id)[0]}'" if font_id != -1 else "'Arial'"

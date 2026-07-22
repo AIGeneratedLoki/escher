@@ -1,6 +1,7 @@
 import sys
 import os
 from PyQt6.QtWidgets import QApplication
+from PyQt6.QtGui import QFontDatabase, QFont
 from app.main_window import EscherHUD 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
@@ -10,6 +11,19 @@ if __name__ == "__main__":
     # Locate the assets directory relative to this script
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
     ASSETS_DIR = os.path.join(BASE_DIR, "assets").replace("\\", "/")
+    
+    # --- GLOBAL FONT FIX ---
+    font_path = os.path.join(ASSETS_DIR, "Conthrax-Semibold.otf").replace("\\", "/")
+    font_id = QFontDatabase.addApplicationFont(font_path)
+    
+    if font_id != -1:
+        font_family = QFontDatabase.applicationFontFamilies(font_id)[0]
+        global_font = QFont(font_family, 11)
+        app.setFont(global_font)
+        print(f"SUCCESS: Global app font set to {font_family}")
+    else:
+        print(f"ERROR: Could not load Conthrax globally from {font_path}.")
+    # -----------------------
     
     # Inject absolute paths into your QSS string using f-strings
     app.setStyleSheet(f"""

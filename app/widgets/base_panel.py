@@ -26,21 +26,3 @@ class BasePanel(QFrame):
             self.title_label = QLabel(title.upper())
             self.title_label.setStyleSheet("color: #00d2ff; font-family: 'Courier New'; background: transparent;")
             self.layout.addWidget(self.title_label)
-
-    # --- NEW BULLETPROOF BACKGROUND METHOD ---
-    # Using paintEvent forces Qt to draw the image natively, ignoring stylesheet bugs
-    def paintEvent(self, event):
-        if self.size().width() <= 0 or self.size().height() <= 0:
-            return
-            
-        if self.bg_image and os.path.exists(self.bg_image):
-            painter = QPainter(self)
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-            
-            pixmap = QPixmap(self.bg_image)
-            painter.drawPixmap(self.rect(), pixmap.scaled(
-                self.size(), 
-                Qt.AspectRatioMode.IgnoreAspectRatio, 
-                Qt.TransformationMode.SmoothTransformation
-            ))

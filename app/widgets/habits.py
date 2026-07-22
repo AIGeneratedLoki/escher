@@ -1,17 +1,15 @@
 import os
 import json
-from datetime import datetime
 from datetime import datetime, timedelta
 from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
                              QPushButton, QSpacerItem, QSizePolicy, QFrame, 
-                             QScrollArea, QStackedWidget, QLineEdit, QListWidget, QComboBox)
-from PyQt6.QtCore import Qt, QSize, QTimer, pyqtSignal
                              QScrollArea, QStackedWidget, QLineEdit, QListWidget, QComboBox,
                              QDialog)
 from PyQt6.QtCore import Qt, QSize, QTimer, pyqtSignal, QDate
 from PyQt6.QtGui import QIcon, QPainter, QPixmap, QColor
 
 from app.widgets.base_panel import BasePanel
+from core.orchestrator.events import Event
 
 class StreakBox(QWidget):
     """Custom widget to draw the streak background and overlay the text."""
@@ -187,7 +185,24 @@ class DoubleCheckDialog(QDialog):
         main_layout.addWidget(finalize_btn)
 
     def on_habit_toggled(self, habit_name, is_completed):
-        self.previous_habits[habit_name] = is_completed
+        self.current_state[habit_name] = is_completed
+        self.save_state()
+
+        # --- NEW: ORCHESTRATION LAYER ---
+        if self.orchestrator:
+            event_type = "habit.completed" if is_completed else "habit.uncompleted"
+            self.orchestrator.bus.publish(Event(
+                app="habits", 
+                type=event_type, 
+                user_id="rick",
+                payload={"habit": habit_name}, 
+                context={}
+            ))
+            
+            # --- NEW: Trigger Immediate AI Feedback ---
+            if is_completed:
+                self.orchestrator.handle_user_action("rick", "habit_completed", habit_name)
+            # ----------------------------------------
 
     def get_finalized_habits(self):
         return self.previous_habits
@@ -202,9 +217,11 @@ class HabitsPanel(BasePanel):
     # Bulk XP signal for midnight batch processing
     action_triggered = pyqtSignal(str, int)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, orchestrator=None):
         # Pass the background image back to BasePanel so it handles the main frame drawing
         super().__init__(title=None, bg_image="assets/habits_main_bg.png", parent=parent)
+        
+        self.orchestrator = orchestrator # <-- NEW
         
         # Paths Setup
         BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -230,8 +247,23 @@ class HabitsPanel(BasePanel):
 
         self.ensure_data_files()
         self.load_data()
-        self.init_ui()
         self.init_ui() # This will now trigger check_day_rollover
+
+    def paintEvent(self, event):
+        if self.size().width() <= 0 or self.size().height() <= 0:
+            return
+            
+        if self.bg_image and os.path.exists(self.bg_image):
+            painter = QPainter(self)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+            
+            pixmap = QPixmap(self.bg_image)
+            painter.drawPixmap(self.rect(), pixmap.scaled(
+                self.size(), 
+                Qt.AspectRatioMode.IgnoreAspectRatio, 
+                Qt.TransformationMode.SmoothTransformation
+            ))
 
     def ensure_data_files(self):
         if not os.path.exists(self.defs_file):
@@ -244,7 +276,6 @@ class HabitsPanel(BasePanel):
                 json.dump(defaults, f, indent=4)
                 
         if not os.path.exists(self.state_file):
-            initial_state = {"date": "", "completed": {}, "streaks": {}}
             yesterday = (datetime.now().date() - timedelta(days=1)).strftime("%Y-%m-%d")
             initial_state = {
                 "last_processed_date": yesterday, 
@@ -269,17 +300,13 @@ class HabitsPanel(BasePanel):
             
         with open(self.state_file, 'r') as f:
             state_data = json.load(f)
-            
 
         today_str = self.active_date.strftime("%Y-%m-%d")
         all_habits = []
         for habits in self.habit_definitions.values():
             all_habits.extend(habits)
-            
 
         self.streaks = state_data.get("streaks", {})
-        
-        if state_data.get("date") != today_str:
         last_processed_str = state_data.get("last_processed_date", "")
 
         # If the last processed date is today, we are good. Load today's state.
@@ -289,14 +316,6 @@ class HabitsPanel(BasePanel):
             # Otherwise, we are on a new day. Load an empty state for today.
             # The check_day_rollover will handle the previous day's data.
             self.current_state = {habit: False for habit in all_habits}
-            self.save_state()
-        else:
-            self.current_state = state_data.get("completed", {})
-            for habit in all_habits:
-                if habit not in self.current_state:
-                    self.current_state[habit] = False
-                if habit not in self.streaks:
-                    self.streaks[habit] = 0
 
         for habit in all_habits:
             if habit not in self.current_state:
@@ -307,7 +326,6 @@ class HabitsPanel(BasePanel):
     def save_state(self):
         today_str = self.active_date.strftime("%Y-%m-%d")
         payload = {
-            "date": today_str,
             "last_processed_date": today_str,
             "completed": self.current_state,
             "streaks": self.streaks
@@ -488,6 +506,17 @@ class HabitsPanel(BasePanel):
         self.current_state[habit_name] = is_completed
         self.save_state()
 
+        # --- NEW: ORCHESTRATION LAYER ---
+        if self.orchestrator:
+            event_type = "habit.completed" if is_completed else "habit.uncompleted"
+            self.orchestrator.bus.publish(Event(
+                app="habits", 
+                type=event_type, 
+                user_id="rick",
+                payload={"habit": habit_name}, 
+                context={}
+            ))
+
     def toggle_edit_mode(self):
         if self.view_stack.currentIndex() == 0:
             self.view_stack.setCurrentIndex(1)
@@ -593,35 +622,18 @@ class HabitsPanel(BasePanel):
 
     def check_day_rollover(self):
         """Midnight processing: Updates streaks, calculates daily XP payload, resets boxes."""
-        actual_current_date = datetime.now().date()
         with open(self.state_file, 'r') as f:
             state_data = json.load(f)
 
         last_processed_date_str = state_data.get("last_processed_date", "")
-        last_processed_date = QDate.fromString(last_processed_date_str, "yyyy-MM-dd").toPyDate()
         
-        if actual_current_date > self.active_date:
-            daily_xp = 0
-            
-            for habit, is_completed in self.current_state.items():
-                if is_completed:
-                    self.streaks[habit] = self.streaks.get(habit, 0) + 1
-                    daily_xp += 1 
-                else:
-                    self.streaks[habit] = 0
-                
-                self.current_state[habit] = False
-                
-            self.active_date = actual_current_date
-            self.save_state()
-            
-            if daily_xp > 0:
-                self.action_triggered.emit("daily_habits_rollover", daily_xp)
-                
-            current_tab = 0
-            if self.btn_day.isChecked(): current_tab = 1
-            elif self.btn_pm.isChecked(): current_tab = 2
-            self.switch_tab(current_tab)
+        if not last_processed_date_str:
+            # If the date is missing (e.g., from an old state file), assume yesterday
+            # to safely trigger the rollover logic without crashing.
+            last_processed_date = datetime.now().date() - timedelta(days=1)
+        else:
+            last_processed_date = QDate.fromString(last_processed_date_str, "yyyy-MM-dd").toPyDate()
+
         today = datetime.now().date()
 
         if today > last_processed_date:
@@ -638,10 +650,30 @@ class HabitsPanel(BasePanel):
                     if is_completed:
                         self.streaks[habit] = self.streaks.get(habit, 0) + 1
                         daily_xp += 1
+                        
+                        # --- NEW: Emit Streak Update ---
+                        if self.orchestrator:
+                            self.orchestrator.bus.publish(Event(
+                                app="habits", type="habit.streak_updated", user_id="rick",
+                                payload={"habit": habit, "streak": self.streaks[habit]}, context={}
+                            ))
                     else:
                         # Only reset streak if the habit existed on that day
                         if habit in self.streaks:
+                            old_streak = self.streaks[habit]
                             self.streaks[habit] = 0
+                            
+                            # --- NEW: Emit Missed & Broken Streaks ---
+                            if self.orchestrator:
+                                self.orchestrator.bus.publish(Event(
+                                    app="habits", type="habit.missed", user_id="rick",
+                                    payload={"habit": habit}, context={}
+                                ))
+                                if old_streak > 0:
+                                    self.orchestrator.bus.publish(Event(
+                                        app="habits", type="habit.streak_broken", user_id="rick",
+                                        payload={"habit": habit, "lost_streak": old_streak}, context={}
+                                    ))
 
                 # Set current state to a fresh, empty day
                 all_habits = [h for habits in self.habit_definitions.values() for h in habits]
