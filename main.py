@@ -1,5 +1,6 @@
 import sys
 import os
+import signal
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtGui import QFontDatabase, QFont
 from app.main_window import EscherHUD 
@@ -69,4 +70,8 @@ if __name__ == "__main__":
     
     window = EscherHUD()
     window.show()
+    
+    # --- ENABLE CTRL+C INTERRUPT ---
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    
     sys.exit(app.exec())
