@@ -68,5 +68,33 @@ class RuleEngine:
                     user_id=user_id, 
                     context={"open_tasks_remaining": open_tasks, "action_needed": "Suggest moving some items to tomorrow so the list isn't overwhelming."}
                 ))
+            # --- NEW: WEDNESDAY 9:00 PM - Enemy Generation Trigger ---
+        if local_now.weekday() == 2 and local_now.hour == 21:
+            last_gen = self.state.get_last_event_time(user_id, "orchestrator", "enemy.generated")
+            if not last_gen or (now - last_gen).days >= 1:
+                new_triggers.append(Trigger(
+                    name="generate_cyber_threat", 
+                    app="orchestrator", 
+                    severity=4, 
+                    message_type="system", 
+                    ts=now.isoformat(), 
+                    user_id=user_id, 
+                    context={"action": "trigger_llm_boss_gen"}
+                ))
+
+        # --- NEW: FRIDAY 6:00 PM - Combat Unlock Trigger ---
+        if local_now.weekday() == 4 and local_now.hour == 18:
+            last_combat = self.state.get_last_event_time(user_id, "orchestrator", "combat.unlocked")
+            if not last_combat or (now - last_combat).days >= 1:
+                new_triggers.append(Trigger(
+                    name="unlock_friday_combat", 
+                    app="stats_panel", 
+                    severity=5, 
+                    message_type="alert", 
+                    ts=now.isoformat(), 
+                    user_id=user_id, 
+                    context={"action": "enable_combat_ui"}
+                ))
             
+        return new_triggers
         return new_triggers

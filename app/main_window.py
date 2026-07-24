@@ -224,6 +224,26 @@ class EscherHUD(QMainWindow):
         self.animation.setDuration(350)
         self.animation.setEasingCurve(QEasingCurve.Type.InOutQuad)
 
+        # --- HIGH VISIBILITY TEST BUTTON FOR FINALIZE PANEL ---
+        from app.widgets.finalize_panel import FinalizePanel
+        self.finalize_panel = FinalizePanel(parent=main_canvas)
+        self.finalize_panel.move(10, 10) 
+        self.finalize_panel.hide()
+
+        self.btn_test_finalize = QPushButton("TEST", self.container)
+        self.btn_test_finalize.setFixedSize(60, 30)
+        self.btn_test_finalize.move(20, 140) # Positioned right below the Escher trigger tab
+        self.btn_test_finalize.setStyleSheet("background-color: #ff00ff; color: white; font-weight: bold; border-radius: 5px;")
+        self.btn_test_finalize.setCursor(Qt.CursorShape.PointingHandCursor)
+        
+        # Toggle visibility
+        self.btn_test_finalize.clicked.connect(
+            lambda: self.finalize_panel.setVisible(not self.finalize_panel.isVisible())
+        )
+        self.btn_test_finalize.raise_()
+        self.btn_test_finalize.show()
+        # ------------------------------------------------------
+
     def snap_to_screen_edge(self):
         screen = QApplication.primaryScreen().geometry()
         self.hidden_x = screen.width() - self.tab_width
