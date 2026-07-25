@@ -1,8 +1,9 @@
 import os
+import json
 import calendar
 from datetime import datetime
 from PyQt6.QtWidgets import (QWidget, QLabel, QPushButton, QVBoxLayout, 
-                             QHBoxLayout, QGridLayout, QScrollArea)
+                             QHBoxLayout, QGridLayout, QScrollArea, QCheckBox)
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QPixmap, QPainter, QColor
 
@@ -47,8 +48,35 @@ class FinalizePanel(QWidget):
         # --- 1. HABITS ZONE ---
         self.habits_container = QScrollArea(self)
         self.habits_container.setGeometry(*self.s_rect(60, 240, 220, 420)) 
-        self.habits_container.setStyleSheet("background: transparent; border: none;")
+        
+        # Apply custom scrollbar styling
+        self.habits_container.setStyleSheet(f"""
+            QScrollArea {{ background: transparent; border: none; }}
+            QScrollArea > QWidget > QWidget {{ background: transparent; }}
+            
+            QScrollBar:vertical {{
+                border: none;
+                background-image: url({self.assets_dir}/final_tasks_scrollbar.png);
+                background-repeat: repeat-y;
+                background-position: center;
+                width: {self.s(12)}px;
+                margin: 0px;
+            }}
+            QScrollBar::handle:vertical {{
+                border-image: url({self.assets_dir}/final_scrollbar_handle.png);
+                min-height: {self.s(30)}px;
+            }}
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0px; }}
+            QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: none; }}
+        """)
+        
         self.habits_widget = QWidget()
+        
+        # Absolute transparency attributes to kill the dark grey box
+        self.habits_container.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.habits_container.viewport().setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.habits_widget.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        
         self.habits_layout = QVBoxLayout(self.habits_widget)
         self.habits_layout.setSpacing(self.s(15)) 
         self.habits_container.setWidget(self.habits_widget)
@@ -116,13 +144,112 @@ class FinalizePanel(QWidget):
 
     # --- DATA LOADING METHODS ---
     def load_habits(self):
-        test_habits = ["[AM] Hydration Protocol", "[AM] Morning Walk", "[AM] System Sync"]
-        for h in test_habits:
-            lbl = QLabel(h)
-            lbl.setStyleSheet(f"color: white; font-size: {self.s(13)}px;")
-            self.habits_layout.addWidget(lbl)
+        # 1. Build the correct path to the JSON file
+        self.habit_file = os.path.join(self.base_dir, "data", "habit_state.json")
+        self.full_state = {}
+        
+        # 2. Read the JSON data safely
+        if os.path.exists(self.habit_file):
+            with open(self.habit_file, "r") as f:
+                try:
+                    self.full_state = json.load(f)
+                except json.JSONDecodeError:
+                    self.full_state = {}
+        
+        if not isinstance(self.full_state, dict):
+            self.full_state = {"completed": {}}
+            
+        # 3. FORCE targeting the "completed" dictionary specifically
+        completed_dict = self.full_state.get("completed", {})
+        
+        # Fallback with your COMPLETE list if the completed dict is missing/empty
+        # Fallback with your COMPLETE list if the completed dict is missing/empty
+        if not completed_dict:
+            completed_dict = {
+                "[AM] Take meds.": False,
+                "[AM] Eat breakfast": False,
+                "[AM] Feed Loki": False,
+                "[AM] Walk Loki #1": False,
+                "[AM] Grab keys, phone, wallet.": False,
+                "[MD] Eat lunch.": False,
+                "[ALL] Drink water.": False,
+                "[PM] Walk Loki #2": False,
+                "[PM] Clear out inbox": False,
+                "[PM] Set out meds, keys, wallet, and phone.": False,
+                "[PM] Set alarms or reminders.": False,
+                "[PM] Shower.": False,
+                "[PM] Brush Teeth": False,
+                "[PM] Take night meds.": False,
+                "[PM] Go to bed on time. 12am": False
+            }
+            self.full_state["completed"] = completed_dict
+
+        # 4. Generate the UI for each habit in the dictionary
+        for habit_name, is_completed in completed_dict.items():
+            row_widget = QWidget()
+            row_layout = QHBoxLayout(row_widget)
+            row_layout.setContentsMargins(0, 0, 0, 0)
+            row_layout.setSpacing(self.s(10))
+
+            checkbox = QCheckBox()
+            checkbox.setChecked(bool(is_completed))
+            checkbox.setCursor(Qt.CursorShape.PointingHandCursor)
+            
+            checkbox.setStyleSheet(f"""
+                QCheckBox {{ background: transparent; }}
+                QCheckBox::indicator {{
+                    width: {self.s(18)}px;
+                    height: {self.s(18)}px;
+                }}
+                QCheckBox::indicator:unchecked {{
+                    image: url({self.assets_dir}/final_tasks_radio_off.png);
+                }}
+                QCheckBox::indicator:checked {{
+                    image: url({self.assets_dir}/final_tasks_radio_on.png);
+                }}
+            """)
+
+            lbl = QLabel(habit_name)
+            lbl.setWordWrap(True) # Ensure long text wraps
+            
+            if is_completed:
+                lbl.setStyleSheet(f"color: #777777; font-size: {self.s(13)}px; font-weight: bold; text-decoration: line-through; background: transparent;")
+            else:
+                lbl.setStyleSheet(f"color: white; font-size: {self.s(13)}px; font-weight: bold; text-decoration: none; background: transparent;")
+
+            checkbox.toggled.connect(lambda checked, l=lbl, h_name=habit_name: self.toggle_habit(checked, l, h_name))
+
+            # --- THE ALIGNMENT FIX ---
+            # Add checkbox with NO stretch, aligned to top
+            row_layout.addWidget(checkbox, 0, Qt.AlignmentFlag.AlignTop)
+            
+            # Add label WITH stretch (1) so it doesn't squish, aligned to top
+            row_layout.addWidget(lbl, 1, Qt.AlignmentFlag.AlignTop)
+
+            self.habits_layout.addWidget(row_widget)
         
         self.habits_layout.addStretch()
+
+    def toggle_habit(self, checked, label, habit_name):
+        """Dynamically applies strikethrough and saves to the JSON file safely."""
+        # Update the visual text
+        if checked:
+            label.setStyleSheet(f"color: #777777; font-size: {self.s(13)}px; font-weight: bold; text-decoration: line-through; background: transparent;")
+        else:
+            label.setStyleSheet(f"color: white; font-size: {self.s(13)}px; font-weight: bold; text-decoration: none; background: transparent;")
+            
+        # Update the specific key in the completed dictionary
+        if "completed" not in self.full_state:
+            self.full_state["completed"] = {}
+            
+        self.full_state["completed"][habit_name] = checked
+        
+        # Save the updated data directly back to the JSON file
+        try:
+            with open(self.habit_file, "w") as f:
+                json.dump(self.full_state, f, indent=4)
+        except Exception as e:
+            print(f"Failed to save habits to JSON: {e}")
 
     def build_calendar(self):
         now = datetime.now()
