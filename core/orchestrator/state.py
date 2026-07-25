@@ -5,6 +5,27 @@ from typing import Optional
 class StateStore:
     def __init__(self, db_path: str):
         self.db_path = db_path
+        self._init_db()
+
+    def _init_db(self):
+        """Ensures all required tables exist before any queries are executed."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS xp_ledger (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT,
+                    app TEXT,
+                    action TEXT,
+                    base_xp INTEGER,
+                    multiplier REAL,
+                    bonus_xp INTEGER,
+                    total_xp INTEGER,
+                    reasons TEXT,
+                    ts TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
 
     def get_last_event_time(self, user_id: str, app: str, event_type: str) -> Optional[datetime]:
         with sqlite3.connect(self.db_path) as conn:
@@ -23,6 +44,7 @@ class StateStore:
                 (user_id, f"{today_str}%")
             )
             return cursor.fetchone()[0]
+
     def get_open_task_count(self, user_id: str) -> int:
         import json
         with sqlite3.connect(self.db_path) as conn:
@@ -49,3 +71,21 @@ class StateStore:
                 (user_id, f"{today_str}%")
             )
             return cursor.fetchone()[0]
+
+    def record_xp_award(self, user_id: str, app: str, action: str, award: 'XPAward'):
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                """
+                INSERT INTO xp_ledger (user_id, app, action, base_xp, multiplier, bonus_xp, total_xp, reasons)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (user_id, app, action, award.base_xp, award.multiplier, award.bonus_xp, award.total_xp, award.reason)
+            )
+
+    def get_total_user_xp(self, user_id: str) -> int:
+        with sqlite3.connect(self.db_path) as conn:
+            cursor = conn.execute(
+                "SELECT SUM(total_xp) FROM xp_ledger WHERE user_id=?", (user_id,)
+            )
+            row = cursor.fetchone()
+            return row[0] if row and row[0] else 0

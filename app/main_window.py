@@ -171,8 +171,7 @@ class EscherHUD(QMainWindow):
         self.today = TodayPanel(orchestrator=self.orchestrator, parent=main_canvas)
         self.focus = FocusPanel(parent=main_canvas)
         self.memory_catch = MemoryCatchPanel(parent=main_canvas) 
-        self.stats_board = StatsPanel(parent=main_canvas)
-        
+        self.stats_board = StatsPanel(parent=main_canvas, orchestrator=self.orchestrator)        
         # 2. NOW pass the fully constructed panels into the chat
         self.chat = ChatPanel(
             parent=main_canvas, 
@@ -226,7 +225,7 @@ class EscherHUD(QMainWindow):
 
         # --- HIGH VISIBILITY TEST BUTTON FOR FINALIZE PANEL ---
         from app.widgets.finalize_panel import FinalizePanel
-        self.finalize_panel = FinalizePanel(parent=main_canvas)
+        self.finalize_panel = FinalizePanel(parent=main_canvas, today_panel=self.today)
         self.finalize_panel.move(10, 10) 
         self.finalize_panel.hide()
 

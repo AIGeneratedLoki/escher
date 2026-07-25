@@ -1,0 +1,32 @@
+{
+    "weapons": [
+        {"tier": 1, "type": "WEAPON", "name": "Monofiliment Plasma Lash", "stats": "+1 STR\nSweep", "icon_img": "Icon_plasma_whip.png", "expanded_img": "Wpn_plasma_whip.png"},
+        {"tier": 1, "type": "WEAPON", "name": "K-77 Sidearm (Ghost)", "stats": "+2 STR", "icon_img": "Icon_k77.png", "expanded_img": "Wpn_k77.png"},
+        {"tier": 1, "type": "WEAPON", "name": "Gemini Vibro Blades", "stats": "+1 DEX\n+1 STR", "icon_img": "Icon_daggers.png", "expanded_img": "wpn_daggers.png"},
+        {"tier": 2, "type": "WEAPON", "name": "Arc Pulse Revolver", "stats": "+2 STR\nStun", "icon_img": "Icon_arc_revolver.png", "expanded_img": "wpn_arc_revolver.png"},
+        {"tier": 2, "type": "WEAPON", "name": "Ion Phase Rifle", "stats": "+4 STR", "icon_img": "Icon_ion_rifle.png", "expanded_img": "wpn_ion_rifle.png"},
+        {"tier": 2, "type": "WEAPON", "name": "Neutron Blaster (Shorty)", "stats": "+3 STR", "icon_img": "icon_neutron_blaster.png", "expanded_img": "Wpn_neutron_blaster.png"},
+        {"tier": 3, "type": "WEAPON", "name": "Scatter Plasma Breacher", "stats": "+5 STR\nHeavy AOE", "icon_img": "Icon_scatter_gun.png", "expanded_img": "Wpn_scatter_gun.png"},
+        {"tier": 3, "type": "WEAPON", "name": "Singularity Projector", "stats": "+6 STR\n-1 CON", "icon_img": "Icon_singularity.png", "expanded_img": "Wpn_singularity.png"},
+        {"tier": 3, "type": "WEAPON", "name": "Tesla Spike Driver", "stats": "+4 STR\nChain Lightning", "icon_img": "Icon_tesla_spike.png", "expanded_img": "Wpn_tesla_spike.png"},
+        {"tier": 3, "type": "WEAPON", "name": "Vector 9 Shredder", "stats": "+3 STR\nSpray & Pray", "icon_img": "Icon_smg.png", "expanded_img": "Wpn_vector_9.png"},
+        {"tier": 4, "type": "WEAPON", "name": "Sun Spot Thermal Annihilator", "stats": "+8 STR\nDevastating AOE", "icon_img": "icon_annihilator.png", "expanded_img": "wpn_annihilator.png"}
+    ],
+    "items": [
+        {"tier": 1, "type": "ITEM", "name": "The Heavy Chest Module", "stats": "+4 DEF\n+1 DEX", "icon_img": "icon_chest_module.png", "expanded_img": "itm_chest_module.png"},
+        {"tier": 1, "type": "ITEM", "name": "The Circuit Data Shard", "stats": "+1 DEF\n+1 DEX", "icon_img": "Icon_data_shard.png", "expanded_img": "itm_data_shard.png"},
+        {"tier": 1, "type": "ITEM", "name": "Spherical Energy Core", "stats": "+3 DEF", "icon_img": "Icon_energy_core.png", "expanded_img": "itm_energy_core.png"},
+        {"tier": 1, "type": "ITEM", "name": "The Auto Injector Syringe", "stats": "+1 DEF\n+2 CON", "icon_img": "Icon_injection.png", "expanded_img": "item_injection.png"},
+        {"tier": 1, "type": "ITEM", "name": "The Iridium Cylinder", "stats": "+2 DEF", "icon_img": "Icon_iridium.png", "expanded_img": "itm_iridium.png"},
+        {"tier": 1, "type": "ITEM", "name": "The Respirator Cartridge", "stats": "+2 CON\nSystem Flush", "icon_img": "Icon_respirator.png", "expanded_img": "itm_respirator.png"},
+        {"tier": 1, "type": "ITEM", "name": "The Occular Visor", "stats": "+1 DEF", "icon_img": "Icon_visor.png", "expanded_img": "itm_visor.png"},
+        {"tier": 1, "type": "ITEM", "name": "Deployable Micro-Drone", "stats": "+2 DEF", "icon_img": "Itm_micro_drone.png", "expanded_img": "Card_micro_drone.png"}
+    ],
+    "upgrades": [
+        {"tier": 1, "type": "UPGRADE", "name": "Synthetic Epidermis Graft", "stats": "+2 CON\n+1 STR", "icon_img": "Icon_epidermis.png", "expanded_img": "stats _upg_epidermis_card.png"},
+        {"tier": 1, "type": "UPGRADE", "name": "Memory Buffer Token", "stats": "+1 DEF\n+1 DEX", "icon_img": "Icon_mem_buff.png", "expanded_img": "upg_mem_buff_card.png"},
+        {"tier": 1, "type": "UPGRADE", "name": "Synaptic Mesh Emitter", "stats": "+1 CON\n360 Vision", "icon_img": "Icon_mesh.png", "expanded_img": "stts_upg_mesh_card.png"},
+        {"tier": 1, "type": "UPGRADE", "name": "Kinetic Aegis Barrier", "stats": "+2 DEX\nTwitch Reflex", "icon_img": "Icon_shield.png", "expanded_img": "stats_upg_motor_card.png"},
+        {"tier": 1, "type": "UPGRADE", "name": "Phase Shift Actuator", "stats": "+3 DEX\nGhost Step", "icon_img": "Icon_phase.png", "expanded_img": "stat_upg_phase_card.png"}
+    ]
+}

@@ -1,4 +1,5 @@
 import datetime
+from PyQt6.QtCore import QObject, pyqtSignal
 from core.orchestrator.transport import EventBus
 from core.orchestrator.state import StateStore
 from core.orchestrator.rules import RuleEngine
@@ -8,8 +9,11 @@ from core.orchestrator.delivery import DeliveryRouter
 from core.orchestrator.events import Event
 from core.orchestrator.insights import Insight
 
-class AssistantOrchestrator:
-    def __init__(self, db_path: str = "app/data/events.sqlite"):
+class AssistantOrchestrator(QObject):
+    stats_updated = pyqtSignal(dict)
+
+    def __init__(self, db_path, parent=None):
+        super().__init__(parent)
         self.bus = EventBus(db_path)
         self.state = StateStore(db_path)
         self.rules = RuleEngine(self.state)
@@ -47,6 +51,17 @@ class AssistantOrchestrator:
             self._process_trigger(trigger)
         else:
             print("[ORCHESTRATOR] 🛑 No rules matched this event. Discarding.")
+
+        # --- NEW: Broadcast Stats to the UI ---
+        total_xp = self.state.get_total_user_xp(event.user_id)
+        habits_today = self.state.get_todays_completed_habits_count(event.user_id)
+        
+        metrics_payload = {
+            "total_xp": total_xp,
+            "habits_today": habits_today,
+        }
+        
+        self.stats_updated.emit(metrics_payload)
 
     def run_periodic_checks(self, user_id: str):
         print(f"[ORCHESTRATOR] ⏰ Running periodic checks for {user_id}...")
@@ -98,7 +113,6 @@ class AssistantOrchestrator:
         print("[ORCHESTRATOR] 🛡️ Checking policy engine...")
         if self.policy.should_notify(insight):
             print("[ORCHESTRATOR] ✅ Policy approved. Spinning up background LLM worker...")
-            # We no longer wait for a return value here; the QThread handles it in the background
             self.llm.generate_message(insight)
         else:
             print("[ORCHESTRATOR] ❌ Policy denied notification.")

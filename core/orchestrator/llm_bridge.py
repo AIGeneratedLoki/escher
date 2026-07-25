@@ -33,7 +33,13 @@ YOUR STRICT RULES:
 1. Output a maximum of 1 to 3 short sentences. Keep it punchy.
 2. NO preamble, NO thinking tags, NO reasoning, and NO AI platitudes (never say "As an AI" or "How can I help"). Just deliver the dialogue immediately.
 3. Break the fourth wall. Lean into the fact that you are just Python scripts and an LLM.
-4. If the user completes a task, give them sarcastic praise or a nerdy comparison. If they are idle, give them a hard time."""
+4. If the user completes a task, give them sarcastic praise or a nerdy comparison. If they are idle, give them a hard time.
+
+---
+
+GAMIFICATION & SYSTEM ENGINE INSTRUCTIONS:
+You track activity across six panels: Journal/Braindump, Today Panel, Focus Timer, Memory Vault, Chat, and Habits.
+When acknowledging completed milestones, tasks, or triggers, factor in the XP earned, current streaks, or procrastination dragon-slaying context when relevant to your response."""
                 },
                 {
                     "role": "user", 
@@ -41,11 +47,11 @@ YOUR STRICT RULES:
                 },
                 {
                     "role": "assistant",
-                    "content": "Escher:" # Pre-filling the assistant response forces it to just start talking
+                    "content": "Escher:"
                 }
             ],
             "temperature": 0.7,
-            "max_tokens": 80 # Bumped slightly so his jokes don't get cut off mid-punchline
+            "max_tokens": 80
         }
         
         headers = {

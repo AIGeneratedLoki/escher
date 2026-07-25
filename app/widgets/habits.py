@@ -127,11 +127,12 @@ class HabitRow(QWidget):
 
 class DoubleCheckDialog(QDialog):
     """A dialog to confirm habits from the previous day."""
-    def __init__(self, previous_date_str, previous_habits, definitions, assets_dir, parent=None):
+    def __init__(self, previous_date_str, previous_habits, definitions, assets_dir, orchestrator=None, parent=None):
         super().__init__(parent)
         self.previous_habits = previous_habits.copy()
         self.definitions = definitions
         self.assets_dir = assets_dir
+        self.orchestrator = orchestrator
 
         self.setWindowTitle("Confirm Previous Day")
         self.setModal(True)
@@ -185,24 +186,23 @@ class DoubleCheckDialog(QDialog):
         main_layout.addWidget(finalize_btn)
 
     def on_habit_toggled(self, habit_name, is_completed):
-        self.current_state[habit_name] = is_completed
-        self.save_state()
+        self.previous_habits[habit_name] = is_completed
 
-        # --- NEW: ORCHESTRATION LAYER ---
+        # --- ORCHESTRATION LAYER ---
         if self.orchestrator:
             event_type = "habit.completed" if is_completed else "habit.uncompleted"
-            self.orchestrator.bus.publish(Event(
+            event = Event(
                 app="habits", 
                 type=event_type, 
                 user_id="rick",
-                payload={"habit": habit_name}, 
-                context={}
-            ))
-            
-            # --- NEW: Trigger Immediate AI Feedback ---
-            if is_completed:
-                self.orchestrator.handle_user_action("rick", "habit_completed", habit_name)
-            # ----------------------------------------
+                payload={
+                    "habit": habit_name,
+                    "difficulty": "medium",
+                    "is_bounce_back": False
+                }, 
+                context={"panel": "habits_double_check"}
+            )
+            self.orchestrator.handle_event(event)
 
     def get_finalized_habits(self):
         return self.previous_habits
@@ -347,7 +347,6 @@ class HabitsPanel(BasePanel):
         norm_path = os.path.join(self.assets_dir, norm_img).replace("\\", "/")
         press_path = os.path.join(self.assets_dir, press_img).replace("\\", "/")
         
-        # Single quotes added to protect against spaces in Windows directory paths
         btn.setStyleSheet(f"""
             QPushButton {{
                 border-image: url('{norm_path}') 0 0 0 0 stretch stretch;
@@ -506,16 +505,21 @@ class HabitsPanel(BasePanel):
         self.current_state[habit_name] = is_completed
         self.save_state()
 
-        # --- NEW: ORCHESTRATION LAYER ---
+        # --- ORCHESTRATION LAYER ---
         if self.orchestrator:
             event_type = "habit.completed" if is_completed else "habit.uncompleted"
-            self.orchestrator.bus.publish(Event(
+            event = Event(
                 app="habits", 
                 type=event_type, 
                 user_id="rick",
-                payload={"habit": habit_name}, 
-                context={}
-            ))
+                payload={
+                    "habit": habit_name,
+                    "difficulty": "medium",
+                    "is_bounce_back": False 
+                }, 
+                context={"panel": "habits"}
+            )
+            self.orchestrator.handle_event(event)
 
     def toggle_edit_mode(self):
         if self.view_stack.currentIndex() == 0:
@@ -628,8 +632,6 @@ class HabitsPanel(BasePanel):
         last_processed_date_str = state_data.get("last_processed_date", "")
         
         if not last_processed_date_str:
-            # If the date is missing (e.g., from an old state file), assume yesterday
-            # to safely trigger the rollover logic without crashing.
             last_processed_date = datetime.now().date() - timedelta(days=1)
         else:
             last_processed_date = QDate.fromString(last_processed_date_str, "yyyy-MM-dd").toPyDate()
@@ -637,56 +639,48 @@ class HabitsPanel(BasePanel):
         today = datetime.now().date()
 
         if today > last_processed_date:
-            # A new day has started and the previous day hasn't been processed.
             previous_day_habits = state_data.get("completed", {})
 
-            dialog = DoubleCheckDialog(last_processed_date_str, previous_day_habits, self.habit_definitions, self.assets_dir, self)
+            dialog = DoubleCheckDialog(last_processed_date_str, previous_day_habits, self.habit_definitions, self.assets_dir, self.orchestrator, self)
             if dialog.exec():
                 finalized_habits = dialog.get_finalized_habits()
                 daily_xp = 0
 
-                # Now, calculate streaks based on the finalized habits
                 for habit, is_completed in finalized_habits.items():
                     if is_completed:
                         self.streaks[habit] = self.streaks.get(habit, 0) + 1
                         daily_xp += 1
                         
-                        # --- NEW: Emit Streak Update ---
                         if self.orchestrator:
-                            self.orchestrator.bus.publish(Event(
+                            self.orchestrator.handle_event(Event(
                                 app="habits", type="habit.streak_updated", user_id="rick",
                                 payload={"habit": habit, "streak": self.streaks[habit]}, context={}
                             ))
                     else:
-                        # Only reset streak if the habit existed on that day
                         if habit in self.streaks:
                             old_streak = self.streaks[habit]
                             self.streaks[habit] = 0
                             
-                            # --- NEW: Emit Missed & Broken Streaks ---
                             if self.orchestrator:
-                                self.orchestrator.bus.publish(Event(
+                                self.orchestrator.handle_event(Event(
                                     app="habits", type="habit.missed", user_id="rick",
                                     payload={"habit": habit}, context={}
                                 ))
                                 if old_streak > 0:
-                                    self.orchestrator.bus.publish(Event(
+                                    self.orchestrator.handle_event(Event(
                                         app="habits", type="habit.streak_broken", user_id="rick",
                                         payload={"habit": habit, "lost_streak": old_streak}, context={}
                                     ))
 
-                # Set current state to a fresh, empty day
                 all_habits = [h for habits in self.habit_definitions.values() for h in habits]
                 self.current_state = {habit: False for habit in all_habits}
                 self.active_date = today
 
-                # Save the newly processed state
                 self.save_state()
 
                 if daily_xp > 0:
                     self.action_triggered.emit("daily_habits_rollover", daily_xp)
 
-                # Refresh the UI to show the new empty day
                 current_tab = 0
                 if self.btn_day.isChecked(): current_tab = 1
                 elif self.btn_pm.isChecked(): current_tab = 2

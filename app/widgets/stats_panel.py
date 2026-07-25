@@ -9,8 +9,9 @@ class StatsPanel(QWidget):
     swap_requested = pyqtSignal(str, str) 
     test_loot_triggered = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, orchestrator=None):
         super().__init__(parent)
+        self.orchestrator = orchestrator
         self.base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         self.assets_dir = os.path.join(self.base_dir, "assets").replace("\\", "/")
         
@@ -52,8 +53,6 @@ class StatsPanel(QWidget):
         
         cyber_font = "font-family: 'CoNthrax'; font-weight: bold; color: #ffffff; background: transparent;"
         
-        # Removed the lbl_title creation since the graphic already has it!
-        
         lbl_main = QLabel(str(main_val), self)
         lbl_main.setStyleSheet(f"{cyber_font} font-size: 26px;")
         lbl_main.resize(30, 30)
@@ -64,7 +63,6 @@ class StatsPanel(QWidget):
         lbl_mod.resize(30, 20)
         lbl_mod.move(72, y_pos + 12)
         
-        # We can still return None or just omit the title label from the return
         return frame, None, lbl_main, lbl_mod
 
     def init_ui(self):
@@ -85,24 +83,20 @@ class StatsPanel(QWidget):
 
         # --- TOP BAR: HEALTH & XP ---
         self.hp_bar = self.load_asset("stats_healthbar.png", self, 12, 40, scale=0.75)
-        # --- HEALTH BAR DOTS ---
-        self.hp_dots = [] # Storing these in a list so they aren't garbage collected
+        self.hp_dots = [] 
         
-        # 1. Large Dots Setup
-        start_x_lg = 62      # X-coordinate for the first large dot
-        y_pos_lg = 48        # Y-coordinate for all large dots
-        spacing_lg = 17      # Space between each large dot
+        start_x_lg = 62      
+        y_pos_lg = 48        
+        spacing_lg = 17      
         
         for i in range(6):
             dot_x = start_x_lg + (i * spacing_lg)
             dot = self.load_asset("stats_healthbar_big_dot.png", self, dot_x, y_pos_lg, scale=0.75)
             self.hp_dots.append(dot)
             
-        # 2. Small Dots Setup
-        # Starts the small dots shortly after the last large dot
         start_x_sm = start_x_lg + (6 * spacing_lg) + 5
-        y_pos_sm = 48        # Y-coordinate for all small dots
-        spacing_sm = 16      # Space between each small dot
+        y_pos_sm = 48        
+        spacing_sm = 16      
         
         for i in range(6):
             dot_x = start_x_sm + (i * spacing_sm)
@@ -110,58 +104,45 @@ class StatsPanel(QWidget):
             self.hp_dots.append(dot)
 
         # --- LEVEL DISPLAY ---
-        # Adjust these variables to fine-tune the position and size (scale)
         lvl_x = 7
         lvl_y = 39
-        lvl_font_size = 30  # Adjust this to scale the number up or down
-        starting_level = 1  # Your current level
+        lvl_font_size = 30  
+        starting_level = 1  
         
         self.lbl_level = QLabel(str(starting_level), self)
         self.lbl_level.setStyleSheet(f"font-family: 'CoNthrax'; font-weight: bold; color: #ffffff; background: transparent; font-size: {lvl_font_size}px;")
-        
-        # We make the label box a bit larger than needed so the custom font doesn't get clipped
         self.lbl_level.resize(50, 50) 
         self.lbl_level.move(lvl_x, lvl_y)
-        
-        # This keeps the number perfectly centered inside its 50x50 box even if you change the font size
         self.lbl_level.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         # --- HP TEXT DISPLAY ---
         self.max_hp = 120 
-        self.current_hp = 120  # Starting at full health
+        self.current_hp = 120  
 
         self.lbl_hp = QLabel(f"{self.current_hp} / {self.max_hp}", self)
-        # Font size 14 should fit nicely, adjust as needed
         self.lbl_hp.setStyleSheet(f"font-family: 'CoNthrax'; font-weight: bold; color: #ffffff; background: transparent; font-size: 12px;")
-        
         self.lbl_hp.resize(80, 25)
         self.lbl_hp.move(247, 46)
-        # Aligning right so the numbers grow backwards and don't bleed off the edge
         self.lbl_hp.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 
         # --- XP TEXT DISPLAY ---
         self.current_xp = 0
-        self.next_level_xp = 16000  # XP required to hit Level 6
+        self.next_level_xp = 16000  
 
-        # The {:,} automatically formats the numbers with commas
         self.lbl_xp = QLabel(f"{self.current_xp:,} / {self.next_level_xp:,}", self)
-        
-        # Font size 10px should fit nicely in that small slot
         self.lbl_xp.setStyleSheet(f"font-family: 'CoNthrax'; font-weight: bold; color: #ffffff; background: transparent; font-size: 10px;")
-        
         self.lbl_xp.resize(100, 20)
         self.lbl_xp.move(155, 73)
         self.lbl_xp.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        
         # --- LEFT COLUMN: LOADOUT & STATS ---
         self.itm_frame = self.load_asset("stats_itm_frame.png", self, 30, 160, scale=0.80)
         
-        # --- RESTORED STAT BLOCKS WITH DISTINCT FRAMES ---
-        # Spaced perfectly beneath the item frame using the rolled values
         self.str_frame, self.lbl_str, self.lbl_str_val, self.lbl_str_mod = self.create_stat_block(235, "STR", 3, 2, "stats_str_frame.png")
         self.dex_frame, self.lbl_dex, self.lbl_dex_val, self.lbl_dex_mod = self.create_stat_block(300, "DEX", 2, 1, "stats_dex_frame.png")
         self.con_frame, self.lbl_con, self.lbl_con_val, self.lbl_con_mod = self.create_stat_block(365, "CON", 4, 0, "stats_con_frame.png")
 
-        # --- ACTIVE LOADOUT ICONS (Initial Load) ---
+        # --- ACTIVE LOADOUT ICONS ---
         self.test_weapons = ["Icon_arc_revolver.png", "Icon_daggers.png", "Icon_ion_rifle.png", "icon_k77.png", "icon_neutron_blaster.png", "Icon_plasma_whip.png", "Icon_scatter_gun.png", "Icon_singularity.png", "Icon_smg.png", "Icon_tesla_spike.png", "icon_annihilator.png"]
         
         self.wpn_layouts = {
@@ -219,14 +200,14 @@ class StatsPanel(QWidget):
 
         # --- BOTTOM RIGHT: BIO-MOD / SKILL GRID SLOTS ---
         self.mod_slots = [
-            (114, 345),  # Slot 0 (Row 1, Left)
-            (191, 345),  # Slot 1 (Row 1, Center)
-            (270, 345),  # Slot 2 (Row 1, Right)
-            (114, 380),  # Slot 3 (Row 2, Left)
-            (191, 380),  # Slot 4 (Row 2, Center)
-            (270, 380)   # Slot 5 (Row 2, Right)
+            (114, 345),  
+            (191, 345),  
+            (270, 345),  
+            (114, 380),  
+            (191, 380),  
+            (270, 380)   
         ]
-
+        
         # --- TEMPORARY TEST BLOCK ---
         test_mods = [
             "icon_shield.png",
@@ -243,14 +224,23 @@ class StatsPanel(QWidget):
             lbl = self.load_asset(test_mods[index], self, x, y, scale=0.37)
             self.loaded_test_mods.append(lbl)
 
+    # --- ORCHESTRATOR LIVE UPDATES ---
+    def update_hud_metrics(self, data: dict):
+        """Refreshes the dynamic labels on the execution metrics widget."""
+        total_xp = data.get("total_xp", self.current_xp)
+        self.current_xp = total_xp
+        
+        if hasattr(self, "lbl_xp"):
+            self.lbl_xp.setText(f"{self.current_xp:,} / {self.next_level_xp:,}")
+        
+        # If you add more HUD labels directly to StatsPanel (like habits_today), you can update them here too:
+        # habits_today = data.get("habits_today", 0)
+
     def cycle_weapon(self):
         self.test_wpn_idx = (self.test_wpn_idx + 1) % len(self.test_weapons)
         current_wpn = self.test_weapons[self.test_wpn_idx]
         
         x, y, scale = self.wpn_layouts.get(current_wpn, (40, 90, 0.35))
-        
-        print(f"\n--- NOW TESTING: {current_wpn} | X:{x} Y:{y} Scale:{scale} ---")
-        
         self.wpn_icon.deleteLater() 
         self.wpn_icon = self.load_asset(current_wpn, self, x, y, scale=scale)
         self.wpn_icon.show()
@@ -260,9 +250,6 @@ class StatsPanel(QWidget):
         current_itm = self.test_items[self.test_itm_idx]
         
         x, y, scale = self.itm_layouts.get(current_itm, (86, 186, 0.15))
-        
-        print(f"\n--- NOW TESTING ITEM: {current_itm} | X:{x} Y:{y} Scale:{scale} ---")
-        
         self.itm_icon.deleteLater() 
         self.itm_icon = self.load_asset(current_itm, self, x, y, scale=scale)
         self.itm_icon.show()

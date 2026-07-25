@@ -1,21 +1,21 @@
 {
-    "last_processed_date": "2026-07-24",
+    "last_processed_date": "2026-07-25",
     "completed": {
-        "[AM] Take meds.": false,
-        "[AM] Eat breakfast": false,
-        "[AM] Feed Loki": false,
-        "[AM] Walk Loki #1": false,
-        "[AM] Grab keys, phone, wallet.": false,
-        "[MD] Eat lunch.": false,
-        "[ALL] Drink water.": false,
-        "[PM] Walk Loki #2": false,
-        "[PM] Clear out inbox": false,
-        "[PM] Set out meds, keys, wallet, and phone.": false,
-        "[PM] Set alarms or reminders.": false,
-        "[PM] Shower.": false,
-        "[PM] Brush Teeth": false,
-        "[PM] Take night meds.": false,
-        "[PM] Go to bed on time. 12am": false
+        "Take meds.": true,
+        "Eat breakfast": false,
+        "Grab keys, phone, wallet.": false,
+        "Set alarms or reminders.": true,
+        "Brush Teeth": true,
+        "Clear out inbox": false,
+        "Eat lunch.": false,
+        "Drink water.": false,
+        "Feed Loki": false,
+        "Walk Loki #1": false,
+        "Walk Loki #2": false,
+        "Take night meds.": false,
+        "Shower.": false,
+        "Set out meds, keys, wallet, and phone.": false,
+        "Go to bed on time. 12am": false
     },
     "streaks": {
         "[AM] Take meds.": 0,
@@ -32,7 +32,21 @@
         "[PM] Shower.": 0,
         "[PM] Brush Teeth": 0,
         "[PM] Take night meds.": 0,
-        "[PM] Go to bed on time. 12am": 0
-    },
-    "habits": []
+        "[PM] Go to bed on time. 12am": 0,
+        "Take meds.": 0,
+        "Eat breakfast": 0,
+        "Grab keys, phone, wallet.": 0,
+        "Set alarms or reminders.": 0,
+        "Brush Teeth": 0,
+        "Clear out inbox": 0,
+        "Eat lunch.": 0,
+        "Drink water.": 0,
+        "Feed Loki": 0,
+        "Walk Loki #1": 0,
+        "Walk Loki #2": 0,
+        "Take night meds.": 0,
+        "Shower.": 0,
+        "Set out meds, keys, wallet, and phone.": 0,
+        "Go to bed on time. 12am": 0
+    }
 }

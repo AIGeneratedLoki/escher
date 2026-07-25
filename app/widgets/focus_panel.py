@@ -3,6 +3,8 @@ from PyQt6.QtWidgets import (QWidget, QLabel, QPushButton, QGraphicsColorizeEffe
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QPixmap, QColor, QImage, QPainter
 
+from core.orchestrator.events import Event
+
 class FocusNotification(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -139,10 +141,11 @@ class FocusNotification(QWidget):
 
 
 class FocusPanel(QWidget):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, orchestrator=None):
         super().__init__(parent=parent)
         self.setObjectName("FocusPanel")
         self.setFixedSize(370, 168)
+        self.orchestrator = orchestrator
         
         self.base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         self.assets_dir = os.path.join(self.base_dir, "assets").replace("\\", "/")
@@ -333,6 +336,19 @@ class FocusPanel(QWidget):
                 
                 self.update_overtime_display(self.flash_state)
                 self.notification.update_overtime(self.overtime_seconds, self.flash_state)
+
+                if self.orchestrator:
+                    event = Event(
+                        app="focus",
+                        type="session.completed",
+                        user_id="rick",
+                        payload={
+                            "duration_minutes": self.preselected_minutes,
+                            "flawless": True
+                        },
+                        context={"panel": "focus"}
+                    )
+                    self.orchestrator.handle_event(event)
         else:
             self.overtime_seconds += 1
             self.flash_state = not self.flash_state 

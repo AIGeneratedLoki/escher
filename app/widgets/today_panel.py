@@ -476,3 +476,19 @@ class TodayPanel(BasePanel):
                 self.orchestrator.bus.publish(evt)
                 
             self.refresh_data()
+    
+    # --- ADD THIS SNIPPET ---
+        if self.orchestrator:
+            event = Event(
+                app="today",
+                type="task.completed",
+                user_id="rick",
+                payload={
+                    "task_title": task.get("title", ""),
+                    "impact_tier": task.get("impact", 2), # 1=High, 2=Med, 3=Low
+                    "is_focus_locked": task.get("is_focus_locked", False),
+                    "rollover_days": task.get("rollover_days", 0)
+                },  
+                context={"panel": "today"}
+            )   
+            self.orchestrator.handle_event(event)   

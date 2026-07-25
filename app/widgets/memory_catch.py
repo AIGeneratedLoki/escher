@@ -7,6 +7,9 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon, QFontDatabase, QPixmap, QPainter
 from app.widgets.recipes_panel import RecipeWindow
 
+# --- TOP LEVEL IMPORT ---
+from core.orchestrator.events import Event
+
 class MemoryVaultExpanded(QDialog):
     def __init__(self, vault_file, assets_dir, font_family, current_category, parent=None):
         super().__init__(parent)
@@ -248,8 +251,9 @@ class MemoryNoteDialog(QDialog):
 
 
 class MemoryCatchPanel(QWidget):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, orchestrator=None):
         super().__init__(parent)
+        self.orchestrator = orchestrator
         self.setObjectName("MemoryCatchPanel") 
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFixedSize(370, 168)
@@ -356,6 +360,7 @@ class MemoryCatchPanel(QWidget):
         self.selected_category = cat_id
         for cid, btn in self.category_btns.items(): 
             btn.setChecked(cid == cat_id)
+
     def open_note_dialog(self):
         dialog = MemoryNoteDialog(self.assets_dir, self.custom_font, self.selected_category, self.subject_input.text(), self)
         dialog.editor.setPlainText(self.extended_note)
@@ -378,4 +383,19 @@ class MemoryCatchPanel(QWidget):
                 f.seek(0); json.dump(vault, f, indent=4)
         except:
             with open(self.vault_file, 'w') as f: json.dump([mem], f)
+            
+        # --- ORCHESTRATOR XP FIRING ---
+        if hasattr(self, 'orchestrator') and self.orchestrator:
+            event = Event(
+                app="vault",
+                type="item.created",
+                user_id="rick",
+                payload={
+                    "is_cross_linked": False,
+                    "category": self.selected_category
+                },
+                context={"panel": "memory_catch"}
+            )
+            self.orchestrator.handle_event(event)
+            
         self.subject_input.clear(); self.extended_note = ""
